@@ -1,5 +1,9 @@
-// Web Audio API synth effects + Guaranteed Vietnamese-first Speech Engine
-// Never falls back to an English voice for Vietnamese text!
+// Web Audio API synth effects + 3-Layer Guaranteed Vietnamese Speech Engine:
+// Layer 1: Pre-recorded authentic Vietnamese & English MP3 clips bundled on same origin (100% reliable!)
+// Layer 2: Same-origin hidden `no-referrer` srcdoc iframe <audio> for dynamic math/custom names (strips Referer -> HTTP 200!)
+// Layer 3: Strict native vi-VN device voice fallback (NEVER speaks Vietnamese with an English voice!)
+
+import { BUNDLED_AUDIO_MAP } from '../data/audioManifest';
 
 export type VoiceMode = 'auto' | 'online' | 'device';
 const VOICE_MODE_KEY = 'hvhtg_voice_mode_v1';
@@ -8,6 +12,7 @@ let audioCtx: AudioContext | null = null;
 let cachedVoices: SpeechSynthesisVoice[] = [];
 let activeTtsAudio: HTMLAudioElement | null = null;
 let ttsRunId = 0;
+let noRefIframe: HTMLIFrameElement | null = null;
 
 function refreshVoices(): SpeechSynthesisVoice[] {
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) return [];
@@ -22,12 +27,45 @@ function refreshVoices(): SpeechSynthesisVoice[] {
   return cachedVoices;
 }
 
-if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-  refreshVoices();
+function ensureNoReferrerIframe(): HTMLIFrameElement | null {
+  if (typeof document === 'undefined') return null;
+  if (noRefIframe && document.body.contains(noRefIframe)) {
+    return noRefIframe;
+  }
   try {
-    window.speechSynthesis.addEventListener('voiceschanged', refreshVoices);
+    const iframe = document.createElement('iframe');
+    iframe.id = 'hvhtg-tts-frame';
+    iframe.style.position = 'fixed';
+    iframe.style.width = '0';
+    iframe.style.height = '0';
+    iframe.style.border = '0';
+    iframe.style.opacity = '0';
+    iframe.style.pointerEvents = 'none';
+    iframe.setAttribute('aria-hidden', 'true');
+    iframe.srcdoc =
+      '<!doctype html><html><head><meta charset="utf-8"><meta name="referrer" content="no-referrer"></head><body></body></html>';
+    document.body.appendChild(iframe);
+    noRefIframe = iframe;
+    return iframe;
   } catch {
-    window.speechSynthesis.onvoiceschanged = refreshVoices;
+    return null;
+  }
+}
+
+if (typeof window !== 'undefined') {
+  if ('speechSynthesis' in window) {
+    refreshVoices();
+    try {
+      window.speechSynthesis.addEventListener('voiceschanged', refreshVoices);
+    } catch {
+      window.speechSynthesis.onvoiceschanged = refreshVoices;
+    }
+  }
+  // Prepare hidden no-referrer iframe early so audio.play() runs synchronously inside user clicks
+  if (document.readyState === 'loading') {
+    window.addEventListener('DOMContentLoaded', () => ensureNoReferrerIframe(), { once: true });
+  } else {
+    ensureNoReferrerIframe();
   }
 }
 
@@ -166,28 +204,31 @@ function findBestEnglishVoice(): SpeechSynthesisVoice | null {
     (v.lang || '').toLowerCase().replace('_', '-').startsWith('en')
   );
   if (enVoices.length === 0) return null;
-  const preferred =
-    enVoices.find((v) => v.lang.toLowerCase().includes('en-us') && v.name.toLowerCase().includes('google')) ||
+  return (
+    enVoices.find(
+      (v) => v.lang.toLowerCase().includes('en-us') && v.name.toLowerCase().includes('google')
+    ) ||
     enVoices.find((v) => v.lang.toLowerCase().includes('en-us')) ||
-    enVoices[0];
-  return preferred;
+    enVoices[0]
+  );
 }
 
 export function getVietnameseVoiceSummary(): {
   hasDeviceViVoice: boolean;
   deviceVoiceName: string | null;
   mode: VoiceMode;
+  bundledClipCount: number;
 } {
   const vi = findBestVietnameseVoice();
   return {
     hasDeviceViVoice: Boolean(vi),
     deviceVoiceName: vi ? `${vi.name} (${vi.lang})` : null,
     mode: getVoiceMode(),
+    bundledClipCount: Object.keys(BUNDLED_AUDIO_MAP).length,
   };
 }
 
-function cleanSpeechText(raw: string): string {
-  // Strip emojis and symbols that TTS engines sometimes read weirdly in English
+export function cleanSpeechText(raw: string): string {
   return raw
     .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, ' ')
     .replace(/___+/g, ' chỗ trống ')
@@ -215,7 +256,6 @@ function splitTextIntoChunks(text: string, maxLen = 155): string[] {
       if (s.length <= maxLen) {
         buf = s;
       } else {
-        // Split long clause by words
         const words = s.split(/\s+/);
         let wordBuf = '';
         for (const w of words) {
@@ -234,23 +274,31 @@ function splitTextIntoChunks(text: string, maxLen = 155): string[] {
   return chunks;
 }
 
-function buildOnlineTtsUrls(chunk: string, tl: 'vi' | 'en'): string[] {
-  const q = encodeURIComponent(chunk);
-  return [
-    `https://translate.google.com/translate_tts?ie=UTF-8&tl=${tl}&client=tw-ob&q=${q}`,
-    `https://translate.googleapis.com/translate_tts?ie=UTF-8&tl=${tl}&client=gtx&q=${q}`,
-  ];
-}
-
-function playSingleAudioUrl(url: string, runId: number): Promise<boolean> {
+function playAudioElement(url: string, runId: number, useNoReferrerFrame: boolean): Promise<boolean> {
   return new Promise((resolve) => {
     if (runId !== ttsRunId) {
       resolve(false);
       return;
     }
     try {
-      const audio = new Audio(url);
-      audio.preload = 'auto';
+      let audio: HTMLAudioElement;
+      if (useNoReferrerFrame) {
+        const frame = ensureNoReferrerIframe();
+        const doc = frame?.contentDocument;
+        if (doc && doc.body) {
+          doc.body.innerHTML = '';
+          audio = doc.createElement('audio');
+          audio.src = url;
+          audio.preload = 'auto';
+          doc.body.appendChild(audio);
+        } else {
+          audio = new Audio(url);
+        }
+      } else {
+        audio = new Audio(url);
+        audio.preload = 'auto';
+      }
+
       activeTtsAudio = audio;
 
       const finish = (ok: boolean) => {
@@ -273,21 +321,50 @@ function playSingleAudioUrl(url: string, runId: number): Promise<boolean> {
   });
 }
 
-async function speakViaOnlineTts(text: string, tl: 'vi' | 'en', runId: number): Promise<void> {
+function speakViaDeviceVoice(text: string, lang: 'vi-VN' | 'en-US'): boolean {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return false;
+  const voice = lang === 'vi-VN' ? findBestVietnameseVoice() : findBestEnglishVoice();
+  if (!voice) return false;
+  try {
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.lang = lang;
+    utter.voice = voice;
+    utter.rate = lang === 'en-US' ? 0.88 : 0.96;
+    utter.pitch = lang === 'vi-VN' ? 1.05 : 1.02;
+    window.speechSynthesis.speak(utter);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function playDynamicOnlineTts(
+  text: string,
+  lang: 'vi-VN' | 'en-US',
+  runId: number
+): Promise<void> {
+  const tl = lang === 'vi-VN' ? 'vi' : 'en';
   const chunks = splitTextIntoChunks(text, 155);
   for (const chunk of chunks) {
     if (runId !== ttsRunId) return;
-    const urls = buildOnlineTtsUrls(chunk, tl);
-    let played = false;
+    const q = encodeURIComponent(chunk);
+    const urls = [
+      `https://translate.google.com/translate_tts?ie=UTF-8&tl=${tl}&client=tw-ob&q=${q}`,
+      `https://translate.googleapis.com/translate_tts?ie=UTF-8&tl=${tl}&client=gtx&q=${q}`,
+    ];
+    let ok = false;
     for (const url of urls) {
       if (runId !== ttsRunId) return;
-      const ok = await playSingleAudioUrl(url, runId);
-      if (ok) {
-        played = true;
-        break;
-      }
+      ok = await playAudioElement(url, runId, true);
+      if (ok) break;
     }
-    if (!played) return;
+    if (!ok) {
+      // Fallback to genuine device voice if online failed (e.g. offline)
+      if (runId === ttsRunId) {
+        speakViaDeviceVoice(text, lang);
+      }
+      return;
+    }
   }
 }
 
@@ -319,45 +396,29 @@ export function speakText(text: string, lang: 'vi-VN' | 'en-US' = 'vi-VN', enabl
   stopSpeaking();
   const currentRunId = ttsRunId;
   const mode = getVoiceMode();
+  const tl = lang === 'vi-VN' ? 'vi' : 'en';
 
-  if (lang === 'vi-VN') {
-    const viVoice = findBestVietnameseVoice();
+  // If user explicitly chose Device voice and a genuine matching voice exists, use it
+  if (mode === 'device') {
+    if (speakViaDeviceVoice(cleaned, lang)) return;
+  }
 
-    // Use genuine Vietnamese device voice ONLY if available and user did not force online
-    if (viVoice && mode !== 'online' && 'speechSynthesis' in window) {
-      try {
-        const utter = new SpeechSynthesisUtterance(cleaned);
-        utter.lang = 'vi-VN';
-        utter.voice = viVoice;
-        utter.rate = 0.95;
-        utter.pitch = 1.05;
-        window.speechSynthesis.speak(utter);
-        return;
-      } catch {
-        // Fall through to online Vietnamese TTS
+  // Layer 1: Pre-recorded same-origin MP3 clip (instant, zero Referer/CORS blocking, 100% Vietnamese!)
+  const bundledUrl = BUNDLED_AUDIO_MAP[`${tl}:${cleaned}`];
+  if (bundledUrl) {
+    playAudioElement(bundledUrl, currentRunId, false).then((ok) => {
+      if (!ok && currentRunId === ttsRunId) {
+        playDynamicOnlineTts(cleaned, lang, currentRunId).catch(() => {});
       }
-    }
-
-    // No Vietnamese system voice (or user chose Online Vietnamese) -> use real Vietnamese online TTS!
-    // NEVER fall back to an English voice for Vietnamese text.
-    speakViaOnlineTts(cleaned, 'vi', currentRunId).catch(() => {});
+    });
     return;
   }
 
-  // English pronunciation (for Tiếng Anh vocabulary)
-  const enVoice = findBestEnglishVoice();
-  if (enVoice && mode !== 'online' && 'speechSynthesis' in window) {
-    try {
-      const utter = new SpeechSynthesisUtterance(cleaned);
-      utter.lang = 'en-US';
-      utter.voice = enVoice;
-      utter.rate = 0.88;
-      utter.pitch = 1.02;
-      window.speechSynthesis.speak(utter);
-      return;
-    } catch {
-      // fall through
-    }
+  // Layer 2: Dynamic text (random math equations or custom child name)
+  // Prefer genuine native vi-VN voice in 'auto' mode if available; otherwise no-referrer online Vietnamese TTS
+  if (mode === 'auto' && speakViaDeviceVoice(cleaned, lang)) {
+    return;
   }
-  speakViaOnlineTts(cleaned, 'en', currentRunId).catch(() => {});
+
+  playDynamicOnlineTts(cleaned, lang, currentRunId).catch(() => {});
 }

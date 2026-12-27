@@ -450,10 +450,10 @@ export const ParentCorner: React.FC<ParentCornerProps> = ({
                       }}
                     >
                       <option value="auto">
-                        Tự động (Dùng giọng Tiếng Việt máy, nếu thiếu tự chuyển giọng Tiếng Việt Online)
+                        Tự động (Âm thanh Tiếng Việt tích hợp sẵn + Giọng Việt Online)
                       </option>
                       <option value="online">
-                        Luôn dùng giọng Tiếng Việt Online (Khuyên dùng nếu máy không có giọng Việt)
+                        Luôn dùng âm thanh Tiếng Việt chuẩn (Tích hợp + Online)
                       </option>
                       <option value="device">Ưu tiên giọng Tiếng Việt cài sẵn trên máy</option>
                     </select>
@@ -472,9 +472,10 @@ export const ParentCorner: React.FC<ParentCornerProps> = ({
                     </button>
                   </div>
                   <small className="muted-text">
+                    ✅ Đã tích hợp sẵn {voiceSummary.bundledClipCount} file giọng đọc Tiếng Việt &amp; Tiếng Anh chuẩn ngay trong ứng dụng.{' '}
                     {voiceSummary.hasDeviceViVoice
-                      ? `✅ Thiết bị có sẵn giọng Việt: ${voiceSummary.deviceVoiceName}`
-                      : 'ℹ️ Thiết bị chưa cài sẵn giọng Việt — ứng dụng sẽ tự động dùng giọng Tiếng Việt Online.'}
+                      ? `(Thiết bị cũng có giọng Việt: ${voiceSummary.deviceVoiceName})`
+                      : '(Các câu động tự động dùng giọng Tiếng Việt trực tuyến.)'}
                   </small>
                 </div>
               </div>

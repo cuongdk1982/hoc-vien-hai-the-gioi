@@ -2,10 +2,13 @@ import React, { useRef, useState } from 'react';
 import { ArrowLeft, Lock, Plus, Minus, RotateCw, Save, Trash2, FolderOpen } from 'lucide-react';
 import { ChildProfile, PlacedSticker, SavedStickerScene } from '../types';
 import { PRINCESS_STICKERS, STICKER_BACKDROPS } from '../data/creativeAssets';
+import { getRequiredCorrectForTier } from '../data/defaultState';
 import { playClick, playFanfare, playPop } from '../utils/sound';
 
 interface StickerStudioProps {
   child: ChildProfile;
+  unlockedTier: number;
+  unlockCorrectStep: number;
   soundEnabled: boolean;
   onBack: () => void;
   onUnlockSticker: (stickerId: string, cost: number) => void;
@@ -14,6 +17,8 @@ interface StickerStudioProps {
 
 export const StickerStudio: React.FC<StickerStudioProps> = ({
   child,
+  unlockedTier,
+  unlockCorrectStep,
   soundEnabled,
   onBack,
   onUnlockSticker,
@@ -34,10 +39,25 @@ export const StickerStudio: React.FC<StickerStudioProps> = ({
 
   const flashToast = (msg: string) => {
     setToast(msg);
-    setTimeout(() => setToast(''), 2200);
+    setTimeout(() => setToast(''), 2600);
   };
 
-  const handleStickerTap = (stickerId: string, cost: number) => {
+  const handleSelectBackdrop = (id: string, requiredTier: number) => {
+    if (unlockedTier < requiredTier) {
+      const req = getRequiredCorrectForTier(requiredTier, unlockCorrectStep);
+      flashToast(`🔒 Cần trả lời đúng tổng cộng ${req} câu hỏi (Chặng ${requiredTier}) để mở khung cảnh này!`);
+      return;
+    }
+    playClick(soundEnabled);
+    setBackdropId(id);
+  };
+
+  const handleStickerTap = (stickerId: string, cost: number, requiredTier: number) => {
+    if (unlockedTier < requiredTier) {
+      const req = getRequiredCorrectForTier(requiredTier, unlockCorrectStep);
+      flashToast(`🔒 Trả lời đúng tổng cộng ${req} câu hỏi để mở khóa Chặng ${requiredTier} cho sticker này nhé!`);
+      return;
+    }
     const unlocked = cost === 0 || child.unlockedStickers.includes(stickerId);
     if (!unlocked) {
       if (child.currency < cost) {
@@ -112,16 +132,17 @@ export const StickerStudio: React.FC<StickerStudioProps> = ({
           <ArrowLeft size={20} />
           <span>Quay lại</span>
         </button>
-        <h2 className="studio-title">✨ Sổ Dán Sticker Công Chúa</h2>
+        <h2 className="studio-title">✨ Sổ Dán Sticker ({PRINCESS_STICKERS.length} mẫu)</h2>
         <div className="studio-header-right">
           <span className="currency-badge">⭐ {child.currency}</span>
+          <span className="count-pill">Chặng {unlockedTier}/4</span>
           <button
             id="btn-sticker-gallery"
             className="btn-secondary-sm"
             onClick={() => setShowGallery((v) => !v)}
           >
             <FolderOpen size={18} />
-            <span>Bộ sưu tập ({child.stickerScenes.length})</span>
+            <span>Đã lưu ({child.stickerScenes.length})</span>
           </button>
           <button id="btn-sticker-save" className="btn-primary-sm" onClick={handleSave}>
             <Save size={18} />
@@ -157,21 +178,25 @@ export const StickerStudio: React.FC<StickerStudioProps> = ({
       )}
 
       <div className="sticker-workspace">
-        {/* Main Scene Canvas */}
         <div className="sticker-canvas-col">
           <div className="backdrop-tabs">
-            {STICKER_BACKDROPS.map((b) => (
-              <button
-                key={b.id}
-                className={`pill-tab ${backdropId === b.id ? 'active' : ''}`}
-                onClick={() => {
-                  playClick(soundEnabled);
-                  setBackdropId(b.id);
-                }}
-              >
-                {b.name}
-              </button>
-            ))}
+            {STICKER_BACKDROPS.map((b) => {
+              const tierLocked = unlockedTier < b.requiredTier;
+              return (
+                <button
+                  key={b.id}
+                  className={`pill-tab ${backdropId === b.id ? 'active' : ''} ${tierLocked ? 'tier-locked' : ''}`}
+                  onClick={() => handleSelectBackdrop(b.id, b.requiredTier)}
+                >
+                  <span>{b.name}</span>
+                  {tierLocked && (
+                    <span className="inline-lock">
+                      <Lock size={11} /> {getRequiredCorrectForTier(b.requiredTier, unlockCorrectStep)} câu
+                    </span>
+                  )}
+                </button>
+              );
+            })}
           </div>
 
           <div
@@ -219,18 +244,18 @@ export const StickerStudio: React.FC<StickerStudioProps> = ({
           <div className="sticker-controls-bar">
             {selectedPlacedId ? (
               <>
-                <span className="control-hint">Đang chọn sticker:</span>
+                <span className="control-hint">Đang chọn:</span>
                 <button
                   className="btn-tool"
                   onClick={() => updateSelected((s) => ({ ...s, scale: Math.min(2.2, s.scale + 0.2) }))}
                 >
-                  <Plus size={16} /> Phóng to
+                  <Plus size={16} /> To
                 </button>
                 <button
                   className="btn-tool"
                   onClick={() => updateSelected((s) => ({ ...s, scale: Math.max(0.5, s.scale - 0.2) }))}
                 >
-                  <Minus size={16} /> Thu nhỏ
+                  <Minus size={16} /> Nhỏ
                 </button>
                 <button
                   className="btn-tool"
@@ -239,12 +264,12 @@ export const StickerStudio: React.FC<StickerStudioProps> = ({
                   <RotateCw size={16} /> Xoay
                 </button>
                 <button className="btn-tool btn-danger-soft" onClick={removeSelected}>
-                  <Trash2 size={16} /> Gỡ bỏ
+                  <Trash2 size={16} /> Gỡ
                 </button>
               </>
             ) : (
               <span className="control-hint">
-                💡 Bấm vào sticker bên phải để dán lên tranh, sau đó kéo thả tới bất kỳ đâu bé thích!
+                💡 Chạm sticker để dán lên tranh, rồi kéo thả tự do! Học thêm để mở khóa Chặng 2–4 nhé!
               </span>
             )}
             <button
@@ -260,26 +285,30 @@ export const StickerStudio: React.FC<StickerStudioProps> = ({
           </div>
         </div>
 
-        {/* Sticker Tray */}
         <aside className="sticker-tray">
-          <h3>Kho Sticker ({child.unlockedStickers.length}/{PRINCESS_STICKERS.length})</h3>
+          <h3>Kho Sticker ({PRINCESS_STICKERS.length} mẫu)</h3>
           <div className="sticker-grid">
             {PRINCESS_STICKERS.map((st) => {
-              const unlocked = st.cost === 0 || child.unlockedStickers.includes(st.id);
+              const tierLocked = unlockedTier < st.requiredTier;
+              const unlocked = !tierLocked && (st.cost === 0 || child.unlockedStickers.includes(st.id));
               return (
                 <button
                   key={st.id}
                   id={`sticker-item-${st.id}`}
                   className={`sticker-tile ${unlocked ? '' : 'locked'}`}
-                  onClick={() => handleStickerTap(st.id, st.cost)}
+                  onClick={() => handleStickerTap(st.id, st.cost, st.requiredTier)}
                 >
                   <span className="sticker-emoji">{st.emoji}</span>
                   <span className="sticker-label">{st.label}</span>
-                  {!unlocked && (
-                    <span className="unlock-pill">
-                      <Lock size={11} /> {st.cost}⭐
+                  {tierLocked ? (
+                    <span className="unlock-pill tier-badge">
+                      <Lock size={10} /> {getRequiredCorrectForTier(st.requiredTier, unlockCorrectStep)} câu
                     </span>
-                  )}
+                  ) : !unlocked ? (
+                    <span className="unlock-pill">
+                      <Lock size={10} /> {st.cost}⭐
+                    </span>
+                  ) : null}
                 </button>
               );
             })}

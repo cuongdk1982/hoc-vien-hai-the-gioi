@@ -24,7 +24,9 @@ export const SiblingCoop: React.FC<SiblingCoopProps> = ({
   const girl = childrenProfiles.find((c) => c.ageTrack === 'age6') || childrenProfiles[0];
   const boy = childrenProfiles.find((c) => c.ageTrack === 'grade3') || childrenProfiles[1] || childrenProfiles[0];
 
-  const [layoutMode, setLayoutMode] = useState<'split' | 'turns'>('split');
+  const [layoutMode, setLayoutMode] = useState<'split' | 'turns'>(() =>
+    typeof window !== 'undefined' && window.innerWidth < 820 ? 'turns' : 'split'
+  );
   const [bossHp, setBossHp] = useState(MAX_BOSS_HP);
   const [bossHitAnim, setBossHitAnim] = useState(false);
   const [activeTurn, setActiveTurn] = useState<'girl' | 'boy'>('girl');

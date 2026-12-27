@@ -11,7 +11,12 @@ import {
   SavedVoxelBuild,
   SubjectId,
 } from './types';
-import { createDefaultFamilyState, resolveAvatarUrl, todayKey } from './data/defaultState';
+import {
+  createDefaultFamilyState,
+  getUnlockedCreativeTier,
+  migrateFamilyState,
+  todayKey,
+} from './data/defaultState';
 import {
   getSavedFirebaseConfig,
   initFirebaseFromConfig,
@@ -46,20 +51,10 @@ type Screen =
   | { view: 'coop' }
   | { view: 'parent' };
 
-function normalizeAvatars(st: FamilyState): FamilyState {
-  return {
-    ...st,
-    children: st.children.map((c) => ({
-      ...c,
-      avatarUrl: resolveAvatarUrl(c.id, c.theme, c.avatarUrl),
-    })),
-  };
-}
-
 export const App: React.FC = () => {
   const [familyState, setFamilyState] = useState<FamilyState>(() => {
     const saved = loadLocalFamilyState();
-    return saved ? normalizeAvatars(saved) : createDefaultFamilyState();
+    return saved ? migrateFamilyState(saved) : createDefaultFamilyState();
   });
   const [screen, setScreen] = useState<Screen>({ view: 'welcome' });
 
@@ -86,7 +81,6 @@ export const App: React.FC = () => {
   const cloudUnsubRef = useRef<Unsubscribe | null>(null);
   const authUnsubRef = useRef<Unsubscribe | null>(null);
 
-  // Save locally on every change & push to Firestore when signed in
   const commitState = useCallback(
     (updater: (prev: FamilyState) => FamilyState) => {
       setFamilyState((prev) => {
@@ -140,7 +134,7 @@ export const App: React.FC = () => {
 
           setCloudStatusMsg('🔄 Đang đồng bộ dữ liệu gia đình với đám mây...');
           try {
-            const loaded = normalizeAvatars(
+            const loaded = migrateFamilyState(
               await loadOrBootstrapFamilyCloud(user.uid, stateRef.current)
             );
             if (!cancelled) {
@@ -155,7 +149,7 @@ export const App: React.FC = () => {
               user.uid,
               (remoteState) => {
                 if (remoteState.updatedAt > stateRef.current.updatedAt) {
-                  const normalized = normalizeAvatars(remoteState);
+                  const normalized = migrateFamilyState(remoteState);
                   isApplyingRemoteRef.current = true;
                   setFamilyState(normalized);
                   saveLocalFamilyState(normalized);
@@ -344,6 +338,14 @@ export const App: React.FC = () => {
       ? familyState.children.find((c) => c.id === screen.childId) || familyState.children[0]
       : null;
 
+  const activeUnlockedTier = activeChild
+    ? getUnlockedCreativeTier(
+        activeChild,
+        familyState.unlockCorrectStep,
+        familyState.lockCreativeByLearning
+      )
+    : 0;
+
   return (
     <>
       {screen.view === 'welcome' && (
@@ -368,6 +370,9 @@ export const App: React.FC = () => {
           child={activeChild}
           rewards={familyState.rewards}
           redemptions={familyState.redemptions}
+          questionsPerLesson={familyState.questionsPerLesson}
+          unlockCorrectStep={familyState.unlockCorrectStep}
+          lockCreativeByLearning={familyState.lockCreativeByLearning}
           soundEnabled={familyState.soundEnabled}
           eyeMinutesLeft={eyeMinutesLeft}
           onToggleSound={() =>
@@ -389,6 +394,9 @@ export const App: React.FC = () => {
         <LearningQuiz
           child={activeChild}
           subject={screen.subject}
+          questionCount={familyState.questionsPerLesson}
+          unlockCorrectStep={familyState.unlockCorrectStep}
+          lockCreativeByLearning={familyState.lockCreativeByLearning}
           soundEnabled={familyState.soundEnabled}
           onBack={() => setScreen({ view: 'dashboard', childId: activeChild.id })}
           onComplete={(correct, total, earned) =>
@@ -400,6 +408,8 @@ export const App: React.FC = () => {
       {screen.view === 'sticker' && activeChild && (
         <StickerStudio
           child={activeChild}
+          unlockedTier={activeUnlockedTier}
+          unlockCorrectStep={familyState.unlockCorrectStep}
           soundEnabled={familyState.soundEnabled}
           onBack={() => setScreen({ view: 'dashboard', childId: activeChild.id })}
           onUnlockSticker={(stickerId, cost) =>
@@ -421,6 +431,8 @@ export const App: React.FC = () => {
       {screen.view === 'coloring' && activeChild && (
         <ColoringStudio
           child={activeChild}
+          unlockedTier={activeUnlockedTier}
+          unlockCorrectStep={familyState.unlockCorrectStep}
           soundEnabled={familyState.soundEnabled}
           onBack={() => setScreen({ view: 'dashboard', childId: activeChild.id })}
           onUnlockPage={(pageId, cost) =>
@@ -449,6 +461,8 @@ export const App: React.FC = () => {
       {screen.view === 'voxel' && activeChild && (
         <VoxelBuilder
           child={activeChild}
+          unlockedTier={activeUnlockedTier}
+          unlockCorrectStep={familyState.unlockCorrectStep}
           soundEnabled={familyState.soundEnabled}
           onBack={() => setScreen({ view: 'dashboard', childId: activeChild.id })}
           onUnlockBlock={(blockId, cost) =>
@@ -470,6 +484,8 @@ export const App: React.FC = () => {
       {screen.view === 'cards' && activeChild && (
         <HeroCards
           child={activeChild}
+          unlockedTier={activeUnlockedTier}
+          unlockCorrectStep={familyState.unlockCorrectStep}
           soundEnabled={familyState.soundEnabled}
           onBack={() => setScreen({ view: 'dashboard', childId: activeChild.id })}
           onUnlockCard={(cardId, cost) =>
@@ -506,7 +522,6 @@ export const App: React.FC = () => {
         />
       )}
 
-      {/* Gentle Eye-Rest Reminder Modal */}
       {showEyeBreak && (
         <div className="modal-overlay">
           <div className="eye-break-modal">

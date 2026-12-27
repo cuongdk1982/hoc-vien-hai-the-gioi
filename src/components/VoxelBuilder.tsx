@@ -1,17 +1,22 @@
 import React, { useState } from 'react';
-import { ArrowLeft, Eraser, FolderOpen, Lock, RotateCcw, Save, Trash2 } from 'lucide-react';
+import { ArrowLeft, Eraser, FolderOpen, Lock, RotateCcw, Save } from 'lucide-react';
 import { ChildProfile, SavedVoxelBuild } from '../types';
 import {
   VOXEL_BACKDROPS,
   VOXEL_BLOCKS,
   VOXEL_COLS,
   VOXEL_ROWS,
+  VOXEL_TEMPLATES,
+  VoxelTemplateId,
   createStarterVoxelTemplate,
 } from '../data/creativeAssets';
+import { getRequiredCorrectForTier } from '../data/defaultState';
 import { playClick, playFanfare, playPop } from '../utils/sound';
 
 interface VoxelBuilderProps {
   child: ChildProfile;
+  unlockedTier: number;
+  unlockCorrectStep: number;
   soundEnabled: boolean;
   onBack: () => void;
   onUnlockBlock: (blockId: string, cost: number) => void;
@@ -20,6 +25,8 @@ interface VoxelBuilderProps {
 
 export const VoxelBuilder: React.FC<VoxelBuilderProps> = ({
   child,
+  unlockedTier,
+  unlockCorrectStep,
   soundEnabled,
   onBack,
   onUnlockBlock,
@@ -38,7 +45,7 @@ export const VoxelBuilder: React.FC<VoxelBuilderProps> = ({
 
   const flashToast = (msg: string) => {
     setToast(msg);
-    setTimeout(() => setToast(''), 2200);
+    setTimeout(() => setToast(''), 2600);
   };
 
   const applyCell = (cellIdx: number, pushHistory = false) => {
@@ -55,7 +62,22 @@ export const VoxelBuilder: React.FC<VoxelBuilderProps> = ({
     });
   };
 
-  const handleSelectBlock = (blockId: string, cost: number) => {
+  const handleSelectBackdrop = (id: string, requiredTier: number) => {
+    if (unlockedTier < requiredTier) {
+      const req = getRequiredCorrectForTier(requiredTier, unlockCorrectStep);
+      flashToast(`🔒 Trả lời đúng tổng cộng ${req} câu hỏi (Chặng ${requiredTier}) để mở thế giới này!`);
+      return;
+    }
+    playClick(soundEnabled);
+    setBackdropId(id);
+  };
+
+  const handleSelectBlock = (blockId: string, cost: number, requiredTier: number) => {
+    if (unlockedTier < requiredTier) {
+      const req = getRequiredCorrectForTier(requiredTier, unlockCorrectStep);
+      flashToast(`🔒 Trả lời đúng tổng cộng ${req} câu hỏi để mở khóa khối Chặng ${requiredTier} này!`);
+      return;
+    }
     const unlocked = cost === 0 || child.unlockedBlocks.includes(blockId);
     if (!unlocked) {
       if (child.currency < cost) {
@@ -82,7 +104,12 @@ export const VoxelBuilder: React.FC<VoxelBuilderProps> = ({
     setGrid(prev);
   };
 
-  const loadTemplate = (kind: 'house' | 'rocket' | 'empty') => {
+  const loadTemplate = (kind: VoxelTemplateId, requiredTier: number) => {
+    if (unlockedTier < requiredTier) {
+      const req = getRequiredCorrectForTier(requiredTier, unlockCorrectStep);
+      flashToast(`🔒 Cần trả lời đúng tổng cộng ${req} câu để mở mẫu công trình Chặng ${requiredTier}!`);
+      return;
+    }
     playClick(soundEnabled);
     setHistory((prev) => [...prev.slice(-15), [...grid]]);
     setGrid(createStarterVoxelTemplate(kind));
@@ -111,9 +138,10 @@ export const VoxelBuilder: React.FC<VoxelBuilderProps> = ({
           <ArrowLeft size={20} />
           <span>Quay lại</span>
         </button>
-        <h2 className="studio-title">🧱 Xưởng Xây Khối Vũ Trụ</h2>
+        <h2 className="studio-title">🧱 Xưởng Xây Khối ({VOXEL_BLOCKS.length} khối)</h2>
         <div className="studio-header-right">
           <span className="currency-badge">💎 {child.currency}</span>
+          <span className="count-pill">Chặng {unlockedTier}/4</span>
           <button
             id="btn-voxel-gallery"
             className="btn-secondary-sm"
@@ -124,7 +152,7 @@ export const VoxelBuilder: React.FC<VoxelBuilderProps> = ({
           </button>
           <button id="btn-voxel-save" className="btn-primary-sm" onClick={handleSave}>
             <Save size={18} />
-            <span>Lưu công trình</span>
+            <span>Lưu</span>
           </button>
         </div>
       </header>
@@ -135,7 +163,7 @@ export const VoxelBuilder: React.FC<VoxelBuilderProps> = ({
         <div className="gallery-drawer">
           <h3>🏗️ Công trình đã lưu của {child.name}</h3>
           {child.voxelBuilds.length === 0 ? (
-            <p className="muted-text">Chưa có công trình nào. Xây xong bấm "Lưu công trình" nhé Chỉ huy!</p>
+            <p className="muted-text">Chưa có công trình nào. Xây xong bấm "Lưu" nhé Chỉ huy!</p>
           ) : (
             <div className="gallery-grid">
               {child.voxelBuilds.map((b) => (
@@ -161,29 +189,38 @@ export const VoxelBuilder: React.FC<VoxelBuilderProps> = ({
 
       <div className="voxel-toolbar">
         <div className="backdrop-tabs">
-          {VOXEL_BACKDROPS.map((b) => (
-            <button
-              key={b.id}
-              className={`pill-tab ${backdropId === b.id ? 'active' : ''}`}
-              onClick={() => {
-                playClick(soundEnabled);
-                setBackdropId(b.id);
-              }}
-            >
-              {b.name}
-            </button>
-          ))}
+          {VOXEL_BACKDROPS.map((b) => {
+            const tierLocked = unlockedTier < b.requiredTier;
+            return (
+              <button
+                key={b.id}
+                className={`pill-tab ${backdropId === b.id ? 'active' : ''} ${tierLocked ? 'tier-locked' : ''}`}
+                onClick={() => handleSelectBackdrop(b.id, b.requiredTier)}
+              >
+                <span>{b.name}</span>
+                {tierLocked && (
+                  <span className="inline-lock">
+                    <Lock size={11} /> {getRequiredCorrectForTier(b.requiredTier, unlockCorrectStep)} câu
+                  </span>
+                )}
+              </button>
+            );
+          })}
         </div>
         <div className="voxel-quick-actions">
-          <button className="btn-tool" onClick={() => loadTemplate('rocket')}>
-            🚀 Mẫu Tên Lửa
-          </button>
-          <button className="btn-tool" onClick={() => loadTemplate('house')}>
-            🏡 Mẫu Nhà Khối
-          </button>
-          <button className="btn-tool" onClick={() => loadTemplate('empty')}>
-            <Trash2 size={15} /> Mặt bằng trống
-          </button>
+          {VOXEL_TEMPLATES.map((tpl) => {
+            const tierLocked = unlockedTier < tpl.requiredTier;
+            return (
+              <button
+                key={tpl.id}
+                className={`btn-tool ${tierLocked ? 'tier-locked' : ''}`}
+                onClick={() => loadTemplate(tpl.id, tpl.requiredTier)}
+              >
+                <span>{tpl.label}</span>
+                {tierLocked && <Lock size={12} />}
+              </button>
+            );
+          })}
           <button className="btn-tool" onClick={handleUndo} disabled={history.length === 0}>
             <RotateCcw size={15} /> Hoàn tác
           </button>
@@ -229,13 +266,13 @@ export const VoxelBuilder: React.FC<VoxelBuilderProps> = ({
             })}
           </div>
           <p className="voxel-hint">
-            💡 Chạm hoặc giữ chuột kéo để đặt khối liên tiếp! Đổi sang nút Đập khối để xóa ô thừa.
+            💡 Chạm hoặc kéo để đặt khối liên tiếp! Trả lời đúng thêm câu hỏi để mở khóa Chặng 2–4 gồm Kim Cương, Đá Đỏ, Robot và Trạm Vũ Trụ!
           </p>
         </div>
 
         <aside className="voxel-inventory">
           <div className="inv-header">
-            <h3>Kho Khối Vật Liệu</h3>
+            <h3>Kho Khối ({VOXEL_BLOCKS.length})</h3>
             <button
               id="btn-voxel-erase"
               className={`btn-tool ${eraseMode ? 'active-tool' : ''}`}
@@ -244,19 +281,20 @@ export const VoxelBuilder: React.FC<VoxelBuilderProps> = ({
                 setEraseMode((e) => !e);
               }}
             >
-              <Eraser size={16} /> {eraseMode ? 'Đang đập khối' : 'Đập khối'}
+              <Eraser size={16} /> {eraseMode ? 'Đang đập' : 'Đập khối'}
             </button>
           </div>
           <div className="voxel-block-list">
             {VOXEL_BLOCKS.map((blk) => {
-              const unlocked = blk.cost === 0 || child.unlockedBlocks.includes(blk.id);
+              const tierLocked = unlockedTier < blk.requiredTier;
+              const unlocked = !tierLocked && (blk.cost === 0 || child.unlockedBlocks.includes(blk.id));
               const isSelected = !eraseMode && selectedBlock === blk.id && unlocked;
               return (
                 <button
                   key={blk.id}
                   id={`voxel-block-${blk.id}`}
                   className={`block-tile ${isSelected ? 'selected' : ''} ${!unlocked ? 'locked' : ''}`}
-                  onClick={() => handleSelectBlock(blk.id, blk.cost)}
+                  onClick={() => handleSelectBlock(blk.id, blk.cost, blk.requiredTier)}
                 >
                   <span
                     className="block-swatch"
@@ -267,11 +305,15 @@ export const VoxelBuilder: React.FC<VoxelBuilderProps> = ({
                     }}
                   />
                   <span className="block-name">{blk.name}</span>
-                  {!unlocked && (
+                  {tierLocked ? (
+                    <span className="unlock-pill tier-badge">
+                      <Lock size={10} /> {getRequiredCorrectForTier(blk.requiredTier, unlockCorrectStep)} câu
+                    </span>
+                  ) : !unlocked ? (
                     <span className="unlock-pill">
                       <Lock size={10} /> {blk.cost}💎
                     </span>
-                  )}
+                  ) : null}
                 </button>
               );
             })}

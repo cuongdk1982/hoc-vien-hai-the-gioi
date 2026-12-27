@@ -2,10 +2,13 @@ import React, { useState } from 'react';
 import { ArrowLeft, Lock, Sparkles, Zap } from 'lucide-react';
 import { ChildProfile } from '../types';
 import { COLLECTIBLE_CARDS, CollectibleCard } from '../data/creativeAssets';
+import { getRequiredCorrectForTier } from '../data/defaultState';
 import { playClick, playFanfare } from '../utils/sound';
 
 interface HeroCardsProps {
   child: ChildProfile;
+  unlockedTier: number;
+  unlockCorrectStep: number;
   soundEnabled: boolean;
   onBack: () => void;
   onUnlockCard: (cardId: string, cost: number) => void;
@@ -15,6 +18,8 @@ const CAPSULE_COST = 12;
 
 export const HeroCards: React.FC<HeroCardsProps> = ({
   child,
+  unlockedTier,
+  unlockCorrectStep,
   soundEnabled,
   onBack,
   onUnlockCard,
@@ -23,12 +28,24 @@ export const HeroCards: React.FC<HeroCardsProps> = ({
   const [selectedCard, setSelectedCard] = useState<CollectibleCard | null>(null);
   const [toast, setToast] = useState('');
 
-  const uncollected = COLLECTIBLE_CARDS.filter((c) => !child.collectedCards.includes(c.id));
+  const availableUncollected = COLLECTIBLE_CARDS.filter(
+    (c) => c.requiredTier <= unlockedTier && !child.collectedCards.includes(c.id)
+  );
+  const allUncollected = COLLECTIBLE_CARDS.filter((c) => !child.collectedCards.includes(c.id));
 
   const handleOpenCapsule = () => {
-    if (uncollected.length === 0) {
-      setToast('🏆 Tuyệt đỉnh! Chỉ huy đã sưu tầm trọn bộ 12 thẻ bài!');
-      setTimeout(() => setToast(''), 2500);
+    if (allUncollected.length === 0) {
+      setToast(`🏆 Tuyệt đỉnh! Chỉ huy đã sưu tầm trọn bộ ${COLLECTIBLE_CARDS.length} thẻ bài!`);
+      setTimeout(() => setToast(''), 2600);
+      return;
+    }
+    if (availableUncollected.length === 0) {
+      const nextTier = Math.min(4, unlockedTier + 1);
+      const req = getRequiredCorrectForTier(nextTier, unlockCorrectStep);
+      setToast(
+        `🔒 Con đã mở hết thẻ của Chặng ${unlockedTier}! Trả lời đúng tổng cộng ${req} câu để mở kho thẻ Chặng ${nextTier} nhé!`
+      );
+      setTimeout(() => setToast(''), 3000);
       return;
     }
     if (child.currency < CAPSULE_COST) {
@@ -36,7 +53,7 @@ export const HeroCards: React.FC<HeroCardsProps> = ({
       setTimeout(() => setToast(''), 2500);
       return;
     }
-    const pick = uncollected[Math.floor(Math.random() * uncollected.length)];
+    const pick = availableUncollected[Math.floor(Math.random() * availableUncollected.length)];
     playFanfare(soundEnabled);
     onUnlockCard(pick.id, CAPSULE_COST);
     setNewlyUnlocked(pick);
@@ -49,11 +66,11 @@ export const HeroCards: React.FC<HeroCardsProps> = ({
           <ArrowLeft size={20} />
           <span>Quay lại</span>
         </button>
-        <h2 className="studio-title">⚡ Bộ Sưu Tập Siêu Nhân & Hành Tinh</h2>
+        <h2 className="studio-title">⚡ Bộ Sưu Tập Siêu Nhân &amp; Hành Tinh</h2>
         <div className="studio-header-right">
           <span className="currency-badge">💎 {child.currency}</span>
           <span className="count-pill">
-            {child.collectedCards.length}/{COLLECTIBLE_CARDS.length} thẻ
+            {child.collectedCards.length}/{COLLECTIBLE_CARDS.length} thẻ • Chặng {unlockedTier}/4
           </span>
         </div>
       </header>
@@ -62,27 +79,28 @@ export const HeroCards: React.FC<HeroCardsProps> = ({
 
       <div className="capsule-banner">
         <div>
-          <h3>🎁 Hộp Năng Lượng Bí Ẩn</h3>
+          <h3>🎁 Hộp Năng Lượng Bí Ẩn (Chặng 1–{unlockedTier})</h3>
           <p>
-            Dùng <strong>{CAPSULE_COST} 💎</strong> để mở khóa 1 thẻ Siêu Nhân hoặc Hành Tinh mới kèm sự thật khoa học cực hay!
+            Dùng <strong>{CAPSULE_COST} 💎</strong> để mở khóa 1 thẻ mới trong các chặng đã mở! Học thêm để mở khóa thẻ Huyền Thoại ở Chặng 3 &amp; 4.
           </p>
         </div>
         <button
           id="btn-open-capsule"
           className="btn-primary btn-lg"
           onClick={handleOpenCapsule}
-          disabled={uncollected.length === 0}
+          disabled={allUncollected.length === 0}
         >
           <Sparkles size={20} />
           <span>
-            {uncollected.length === 0
-              ? 'Đã đủ 12/12 thẻ!'
+            {allUncollected.length === 0
+              ? `Đã đủ ${COLLECTIBLE_CARDS.length}/${COLLECTIBLE_CARDS.length} thẻ!`
+              : availableUncollected.length === 0
+              ? `Học để mở Chặng ${Math.min(4, unlockedTier + 1)}`
               : `Mở Hộp (${CAPSULE_COST} 💎)`}
           </span>
         </button>
       </div>
 
-      {/* Reveal Modal */}
       {(newlyUnlocked || selectedCard) && (
         <div
           className="modal-overlay"
@@ -129,6 +147,7 @@ export const HeroCards: React.FC<HeroCardsProps> = ({
       <div className="cards-album-grid">
         {COLLECTIBLE_CARDS.map((card) => {
           const owned = child.collectedCards.includes(card.id);
+          const tierLocked = unlockedTier < card.requiredTier;
           return (
             <button
               key={card.id}
@@ -138,9 +157,13 @@ export const HeroCards: React.FC<HeroCardsProps> = ({
                 if (owned) {
                   playClick(soundEnabled);
                   setSelectedCard(card);
+                } else if (tierLocked) {
+                  const req = getRequiredCorrectForTier(card.requiredTier, unlockCorrectStep);
+                  setToast(`🔒 Trả lời đúng tổng cộng ${req} câu để mở khóa thẻ Chặng ${card.requiredTier} này!`);
+                  setTimeout(() => setToast(''), 2600);
                 }
               }}
-              disabled={!owned}
+              disabled={!owned && !tierLocked}
             >
               {owned ? (
                 <>
@@ -155,10 +178,14 @@ export const HeroCards: React.FC<HeroCardsProps> = ({
               ) : (
                 <>
                   <div className="card-locked-icon">
-                    <Lock size={30} />
+                    <Lock size={28} />
                   </div>
                   <h4>???</h4>
-                  <span className="card-cat">{card.category} bí ẩn</span>
+                  <span className="card-cat">
+                    {tierLocked
+                      ? `Mở ở Chặng ${card.requiredTier} (${getRequiredCorrectForTier(card.requiredTier, unlockCorrectStep)} câu)`
+                      : `${card.category} • Chặng ${card.requiredTier}`}
+                  </span>
                 </>
               )}
             </button>

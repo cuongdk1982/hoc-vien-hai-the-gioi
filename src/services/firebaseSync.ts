@@ -296,12 +296,14 @@ export async function saveFamilyCloud(userId: string, state: FamilyState): Promi
 }
 
 function sanitizeForFirestore(state: FamilyState): FamilyState {
-  // Ensure exact allowed keys matching firestore.rules
   return {
     ownerId: state.ownerId || '',
     parentPin: String(state.parentPin || '1234').slice(0, 4).padEnd(4, '0'),
     eyeTimerMinutes: Math.max(5, Math.min(60, Math.round(state.eyeTimerMinutes || 20))),
     soundEnabled: Boolean(state.soundEnabled),
+    questionsPerLesson: Math.max(5, Math.min(30, Math.round(state.questionsPerLesson || 20))),
+    unlockCorrectStep: Math.max(5, Math.min(50, Math.round(state.unlockCorrectStep || 20))),
+    lockCreativeByLearning: state.lockCreativeByLearning !== false,
     children: state.children.slice(0, 6),
     rewards: state.rewards.slice(0, 50),
     redemptions: state.redemptions.slice(0, 100),

@@ -37,7 +37,7 @@ export interface SavedVoxelBuild {
   id: string;
   title: string;
   backdropId: string;
-  grid: string[]; // length = 16 * 12 = 192, blockId or ''
+  grid: string[]; // length = 16 * 10 = 160, blockId or ''
   savedAt: number;
 }
 
@@ -104,6 +104,10 @@ export interface FamilyState {
   parentPin: string;
   eyeTimerMinutes: number;
   soundEnabled: boolean;
+  // Parent-configurable learning & Candy-Crush milestone lock settings
+  questionsPerLesson: number; // default 20, configurable 5-30
+  unlockCorrectStep: number; // default 20 correct answers per creative tier unlock, configurable 5-50
+  lockCreativeByLearning: boolean; // default true: must answer enough correct questions to unlock creative corner & tiers
   children: ChildProfile[];
   rewards: FamilyReward[];
   redemptions: RewardRedemption[];

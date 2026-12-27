@@ -399,7 +399,98 @@ export const ParentCorner: React.FC<ParentCornerProps> = ({
             </div>
 
             <div className="parent-card">
-              <h3>🛡️ Bảo vệ mắt & Mã PIN Bố Mẹ</h3>
+              <h3>🎯 Cấu hình Học tập &amp; Khóa Góc Sáng Tạo (kiểu vượt ải)</h3>
+              <p className="muted-text" style={{ marginTop: 0 }}>
+                Thiết lập số câu hỏi mỗi bài học và số câu trả lời đúng cần thiết để mở khóa dần 4 chặng của Góc Sáng Tạo.
+              </p>
+
+              <div className="settings-inline-grid">
+                <label className="form-field">
+                  <span>📝 Số câu hỏi mỗi bài học (5 – 30 câu)</span>
+                  <div className="preset-number-row">
+                    {[10, 15, 20, 25, 30].map((n) => (
+                      <button
+                        key={n}
+                        type="button"
+                        className={`preset-num-btn ${state.questionsPerLesson === n ? 'active' : ''}`}
+                        onClick={() =>
+                          onUpdateState((prev) => ({ ...prev, questionsPerLesson: n }))
+                        }
+                      >
+                        {n}
+                      </button>
+                    ))}
+                    <input
+                      id="input-questions-per-lesson"
+                      type="number"
+                      min={5}
+                      max={30}
+                      value={state.questionsPerLesson}
+                      onChange={(e) => {
+                        const v = Math.max(5, Math.min(30, Number(e.target.value) || 20));
+                        onUpdateState((prev) => ({ ...prev, questionsPerLesson: v }));
+                      }}
+                      className="small-num-input"
+                    />
+                  </div>
+                </label>
+
+                <label className="form-field">
+                  <span>🔐 Số câu ĐÚNG để mở khóa mỗi Chặng Góc Sáng Tạo</span>
+                  <div className="preset-number-row">
+                    {[10, 15, 20, 25, 30].map((n) => (
+                      <button
+                        key={n}
+                        type="button"
+                        className={`preset-num-btn ${state.unlockCorrectStep === n ? 'active' : ''}`}
+                        onClick={() =>
+                          onUpdateState((prev) => ({ ...prev, unlockCorrectStep: n }))
+                        }
+                      >
+                        {n}
+                      </button>
+                    ))}
+                    <input
+                      id="input-unlock-step"
+                      type="number"
+                      min={5}
+                      max={50}
+                      value={state.unlockCorrectStep}
+                      onChange={(e) => {
+                        const v = Math.max(5, Math.min(50, Number(e.target.value) || 20));
+                        onUpdateState((prev) => ({ ...prev, unlockCorrectStep: v }));
+                      }}
+                      className="small-num-input"
+                    />
+                  </div>
+                  <small className="muted-text">
+                    Mốc mở khóa: Chặng 1 ({state.unlockCorrectStep} câu) → Chặng 2 ({state.unlockCorrectStep * 2} câu) → Chặng 3 ({state.unlockCorrectStep * 3} câu) → Chặng 4 ({state.unlockCorrectStep * 4} câu).
+                  </small>
+                </label>
+              </div>
+
+              <div className="toggle-row" style={{ marginTop: 8 }}>
+                <label>
+                  <input
+                    id="chk-lock-creative"
+                    type="checkbox"
+                    checked={state.lockCreativeByLearning}
+                    onChange={(e) =>
+                      onUpdateState((prev) => ({
+                        ...prev,
+                        lockCreativeByLearning: e.target.checked,
+                      }))
+                    }
+                  />
+                  <span>
+                    Khóa Góc Sáng Tạo theo tiến độ học (bé phải trả lời đúng đủ câu mới được mở khóa từng chặng)
+                  </span>
+                </label>
+              </div>
+            </div>
+
+            <div className="parent-card">
+              <h3>🛡️ Bảo vệ mắt, Giọng đọc &amp; Mã PIN Bố Mẹ</h3>
               <div className="settings-inline-grid">
                 <label className="form-field">
                   <span>Nhắc nghỉ mắt sau mỗi (phút)</span>

@@ -1,16 +1,30 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, HelpCircle, Sparkles, Volume2, Trophy, ArrowRight } from 'lucide-react';
+import { ArrowLeft, HelpCircle, Sparkles, Volume2, Trophy, ArrowRight, Unlock } from 'lucide-react';
 import { ChildProfile, QuizQuestion, SubjectId } from '../types';
-import { SUBJECT_META } from '../data/defaultState';
+import {
+  SUBJECT_META,
+  getChildTotalCorrect,
+  getUnlockedCreativeTier,
+} from '../data/defaultState';
 import { getGirlQuestions } from '../data/questionsGirl';
 import { getBoyQuestions } from '../data/questionsBoy';
 import { ClockSvg } from './ClockSvg';
 import { ShapeSvg } from './ShapeSvg';
-import { playClick, playCorrect, playFanfare, playWrong, speakText, stopSpeaking } from '../utils/sound';
+import {
+  playClick,
+  playCorrect,
+  playFanfare,
+  playWrong,
+  speakText,
+  stopSpeaking,
+} from '../utils/sound';
 
 interface LearningQuizProps {
   child: ChildProfile;
   subject: SubjectId;
+  questionCount: number;
+  unlockCorrectStep: number;
+  lockCreativeByLearning: boolean;
   soundEnabled: boolean;
   onBack: () => void;
   onComplete: (correct: number, total: number, earned: number) => void;
@@ -19,6 +33,9 @@ interface LearningQuizProps {
 export const LearningQuiz: React.FC<LearningQuizProps> = ({
   child,
   subject,
+  questionCount,
+  unlockCorrectStep,
+  lockCreativeByLearning,
   soundEnabled,
   onBack,
   onComplete,
@@ -26,13 +43,24 @@ export const LearningQuiz: React.FC<LearningQuizProps> = ({
   const isSpace = child.theme === 'space';
   const currencyEmoji = isSpace ? '💎' : '⭐';
   const currencyName = isSpace ? 'Kim Cương' : 'Ngôi Sao';
-  const totalQuestions = 6;
+  const totalQuestions = Math.max(5, Math.min(30, questionCount || 20));
+
+  const tierBefore = useMemo(
+    () => getUnlockedCreativeTier(child, unlockCorrectStep, lockCreativeByLearning),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    []
+  );
+  const totalCorrectBefore = useMemo(
+    () => getChildTotalCorrect(child),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    []
+  );
 
   const questions: QuizQuestion[] = useMemo(() => {
     return child.ageTrack === 'age6'
       ? getGirlQuestions(subject, totalQuestions)
       : getBoyQuestions(subject, totalQuestions);
-  }, [child.ageTrack, subject]);
+  }, [child.ageTrack, subject, totalQuestions]);
 
   const [index, setIndex] = useState(0);
   const [selected, setSelected] = useState<number | null>(null);
@@ -43,7 +71,7 @@ export const LearningQuiz: React.FC<LearningQuizProps> = ({
 
   const current = questions[index];
 
-  // Auto-read aloud in Vietnamese for 6yo child; for English words, read Vietnamese prompt first or English on tap
+  // Auto-read aloud in Vietnamese for 6yo child (and English word for English vocab)
   useEffect(() => {
     if (!current || finished) return;
     if (child.ageTrack === 'age6') {
@@ -83,7 +111,7 @@ export const LearningQuiz: React.FC<LearningQuizProps> = ({
   const handleNext = () => {
     playClick(soundEnabled);
     if (index + 1 >= questions.length) {
-      const earned = correctCount * 3 + (correctCount === questions.length ? 6 : 2);
+      const earned = correctCount * 3 + (correctCount === questions.length ? 10 : 3);
       playFanfare(soundEnabled);
       setFinished(true);
       onComplete(correctCount, questions.length, earned);
@@ -95,8 +123,16 @@ export const LearningQuiz: React.FC<LearningQuizProps> = ({
   };
 
   if (finished) {
-    const earned = correctCount * 3 + (correctCount === questions.length ? 6 : 2);
+    const earned = correctCount * 3 + (correctCount === questions.length ? 10 : 3);
     const perfect = correctCount === questions.length;
+    const totalCorrectAfter = totalCorrectBefore + correctCount;
+    const tierAfter = lockCreativeByLearning
+      ? Math.min(4, Math.floor(totalCorrectAfter / Math.max(5, unlockCorrectStep)))
+      : 4;
+    const unlockedNewTier = lockCreativeByLearning && tierAfter > tierBefore;
+    const nextTierTarget = (tierAfter + 1) * Math.max(5, unlockCorrectStep);
+    const remainingToNext = Math.max(0, nextTierTarget - totalCorrectAfter);
+
     return (
       <div className={`quiz-shell ${isSpace ? 'theme-space' : 'theme-princess'}`}>
         <div className="quiz-complete-card">
@@ -123,8 +159,29 @@ export const LearningQuiz: React.FC<LearningQuizProps> = ({
             </span>
           </div>
           {perfect && (
-            <p className="bonus-note">Thưởng thêm +6 {currencyEmoji} vì đúng 100% nhé!</p>
+            <p className="bonus-note">Thưởng thêm +10 {currencyEmoji} vì đúng 100% nhé!</p>
           )}
+
+          {lockCreativeByLearning && (
+            <div className={`unlock-result-banner ${unlockedNewTier ? 'unlocked-now' : ''}`}>
+              {unlockedNewTier ? (
+                <>
+                  <Unlock size={22} />
+                  <span>
+                    🎉 CHÚC MỪNG! Con vừa mở khóa <strong>Góc Sáng Tạo Chặng {tierAfter}</strong> (đạt {totalCorrectAfter} câu đúng)!
+                  </span>
+                </>
+              ) : tierAfter < 4 ? (
+                <span>
+                  🗺️ Tổng câu đúng: <strong>{totalCorrectAfter}</strong> • Trả lời đúng thêm{' '}
+                  <strong>{remainingToNext} câu</strong> nữa để mở khóa Góc Sáng Tạo Chặng {tierAfter + 1}!
+                </span>
+              ) : (
+                <span>🏆 Tuyệt đỉnh! Con đã mở khóa toàn bộ 4 chặng Góc Sáng Tạo!</span>
+              )}
+            </div>
+          )}
+
           <div className="complete-actions">
             <button
               id="btn-quiz-finish-home"
@@ -168,7 +225,7 @@ export const LearningQuiz: React.FC<LearningQuizProps> = ({
               {SUBJECT_META[subject].emoji} {SUBJECT_META[subject].name}
             </span>
             <span>
-              Câu {index + 1}/{questions.length}
+              Câu {index + 1}/{questions.length} • Đúng {correctCount}
             </span>
           </div>
           <div className="progress-track">

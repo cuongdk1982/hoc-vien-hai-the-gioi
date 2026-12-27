@@ -239,6 +239,11 @@ export const LearningQuiz: React.FC<LearningQuizProps> = ({
       </header>
 
       <main className="quiz-card">
+        {current.sourceTag && (
+          <div className="exam-source-row">
+            <span className="exam-source-badge">🏅 Dạng đề: {current.sourceTag}</span>
+          </div>
+        )}
         <div className="quiz-prompt-row">
           <h2 className="quiz-prompt">{current.prompt}</h2>
           <div className="speak-btn-group">

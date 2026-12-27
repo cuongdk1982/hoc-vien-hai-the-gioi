@@ -3377,3 +3377,53 @@ body,
     display: none;
   }
 }
+
+/* ======================== EXAM SOURCE BADGES & BANK CHIPS ======================== */
+
+.exam-source-row {
+  margin-bottom: 10px;
+}
+
+.exam-source-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 800;
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.theme-space .exam-source-badge {
+  background: rgba(56, 189, 248, 0.16);
+  color: #7dd3fc;
+}
+
+.subject-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 4px;
+}
+
+.subject-title-row h3 {
+  margin: 0 !important;
+}
+
+.bank-count-chip {
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 800;
+  background: rgba(245, 158, 11, 0.16);
+  color: #b45309;
+  white-space: nowrap;
+}
+
+.theme-space .bank-count-chip {
+  background: rgba(56, 189, 248, 0.16);
+  color: #7dd3fc;
+}

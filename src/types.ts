@@ -119,6 +119,7 @@ export interface FamilyState {
 export interface QuizQuestion {
   id: string;
   subject: SubjectId;
+  sourceTag?: string;
   prompt: string;
   speechText?: string;
   englishSpeech?: string;

@@ -22,6 +22,8 @@ import {
   getRequiredCorrectForTier,
   getUnlockedCreativeTier,
 } from '../data/defaultState';
+import { getGirlBankCount } from '../data/questionsGirl';
+import { getBoyBankCount } from '../data/questionsBoy';
 import { playClick, playFanfare } from '../utils/sound';
 
 interface ChildDashboardProps {
@@ -197,6 +199,16 @@ export const ChildDashboard: React.FC<ChildDashboardProps> = ({
               const meta = SUBJECT_META[sub];
               const st = child.subjectStats[sub];
               const acc = st.attempted > 0 ? Math.round((st.correct / st.attempted) * 100) : null;
+              const bankCount =
+                child.ageTrack === 'age6' ? getGirlBankCount(sub) : getBoyBankCount(sub);
+              const examLabel =
+                sub === 'math'
+                  ? 'VioEdu'
+                  : sub === 'vietnamese'
+                  ? 'Trạng Nguyên'
+                  : sub === 'english'
+                  ? 'IOE'
+                  : 'VioEdu & Khám phá';
               return (
                 <button
                   key={sub}
@@ -214,7 +226,12 @@ export const ChildDashboard: React.FC<ChildDashboardProps> = ({
                     <span>{meta.emoji}</span>
                   </div>
                   <div className="subject-card-content">
-                    <h3>{meta.name}</h3>
+                    <div className="subject-title-row">
+                      <h3>{meta.name}</h3>
+                      <span className="bank-count-chip">
+                        {bankCount} câu • {examLabel}
+                      </span>
+                    </div>
                     <p>{child.ageTrack === 'age6' ? meta.shortDescGirl : meta.shortDescBoy}</p>
                     <div className="subject-meta-row">
                       <span>✅ {st.correct} câu đúng</span>

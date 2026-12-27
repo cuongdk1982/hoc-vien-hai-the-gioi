@@ -1,0 +1,71 @@
+{
+  "entities": {
+    "FamilyState": {
+      "title": "Family Learning State",
+      "description": "Synced learning profiles, creative studios, rewards, and parent settings for one signed-in family account.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the signed-in parent account",
+          "maxLength": 128
+        },
+        "parentPin": {
+          "type": "string",
+          "description": "4-digit numeric PIN protecting Parent Corner",
+          "pattern": "^[0-9]{4}$"
+        },
+        "eyeTimerMinutes": {
+          "type": "integer",
+          "description": "Eye-rest reminder interval in minutes (5-60)"
+        },
+        "soundEnabled": {
+          "type": "boolean",
+          "description": "Whether voice read-aloud and sound effects are enabled"
+        },
+        "children": {
+          "type": "array",
+          "description": "Child learning profiles including stars/diamonds, subject stats, stickers, coloring works, voxel builds, and collected cards"
+        },
+        "rewards": {
+          "type": "array",
+          "description": "Parent-configured real-life family rewards"
+        },
+        "redemptions": {
+          "type": "array",
+          "description": "Kids reward redemption requests and fulfillment history"
+        },
+        "sessions": {
+          "type": "array",
+          "description": "Recent completed study sessions"
+        },
+        "coopWins": {
+          "type": "integer",
+          "description": "Total sibling co-op boss victories"
+        },
+        "updatedAt": {
+          "type": "integer",
+          "description": "Last modification epoch timestamp in milliseconds"
+        }
+      },
+      "required": [
+        "ownerId",
+        "parentPin",
+        "eyeTimerMinutes",
+        "soundEnabled",
+        "children",
+        "rewards",
+        "redemptions",
+        "sessions",
+        "coopWins",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/families/{userId}": {
+      "schema": "FamilyState",
+      "description": "Single document per authenticated family storing all synced profiles, creative works, and parent settings"
+    }
+  }
+}

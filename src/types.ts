@@ -1,0 +1,142 @@
+export type WorldTheme = 'princess' | 'space';
+export type AgeTrack = 'age6' | 'grade3';
+export type SubjectId = 'math' | 'vietnamese' | 'english' | 'logic';
+
+export interface SubjectStat {
+  attempted: number;
+  correct: number;
+  lessonsCompleted: number;
+}
+
+export interface PlacedSticker {
+  id: string;
+  stickerId: string;
+  x: number; // percentage 0-100
+  y: number; // percentage 0-100
+  scale: number;
+  rotation: number;
+}
+
+export interface SavedStickerScene {
+  id: string;
+  title: string;
+  backdropId: string;
+  stickers: PlacedSticker[];
+  savedAt: number;
+}
+
+export interface SavedColoringWork {
+  id: string;
+  pageId: string;
+  title: string;
+  fills: Record<string, string>;
+  savedAt: number;
+}
+
+export interface SavedVoxelBuild {
+  id: string;
+  title: string;
+  backdropId: string;
+  grid: string[]; // length = 16 * 12 = 192, blockId or ''
+  savedAt: number;
+}
+
+export interface ChildProfile {
+  id: string;
+  name: string;
+  greetingTitle: string;
+  ageLabel: string;
+  ageTrack: AgeTrack;
+  theme: WorldTheme;
+  avatarUrl: string;
+  currency: number;
+  totalEarned: number;
+  streakDays: number;
+  lastStudyDate: string; // YYYY-MM-DD
+  secretLockEnabled: boolean;
+  secretEmojis: string[]; // 2 emojis
+  subjectStats: Record<SubjectId, SubjectStat>;
+  // Princess creative data
+  unlockedStickers: string[];
+  stickerScenes: SavedStickerScene[];
+  unlockedColorPages: string[];
+  unlockedSpecialColors: string[];
+  coloringWorks: SavedColoringWork[];
+  // Space/Minecraft creative data
+  unlockedBlocks: string[];
+  voxelBuilds: SavedVoxelBuild[];
+  collectedCards: string[];
+}
+
+export interface FamilyReward {
+  id: string;
+  title: string;
+  icon: string;
+  cost: number;
+  description: string;
+}
+
+export interface RewardRedemption {
+  id: string;
+  childId: string;
+  childName: string;
+  rewardId: string;
+  rewardTitle: string;
+  rewardIcon: string;
+  cost: number;
+  status: 'pending' | 'approved';
+  createdAt: number;
+}
+
+export interface StudySessionLog {
+  id: string;
+  childId: string;
+  childName: string;
+  subject: SubjectId | 'coop';
+  correct: number;
+  total: number;
+  earned: number;
+  timestamp: number;
+}
+
+export interface FamilyState {
+  ownerId?: string;
+  parentPin: string;
+  eyeTimerMinutes: number;
+  soundEnabled: boolean;
+  children: ChildProfile[];
+  rewards: FamilyReward[];
+  redemptions: RewardRedemption[];
+  sessions: StudySessionLog[];
+  coopWins: number;
+  updatedAt: number;
+}
+
+export interface QuizQuestion {
+  id: string;
+  subject: SubjectId;
+  prompt: string;
+  speechText?: string;
+  englishSpeech?: string;
+  visualEmojis?: string[];
+  visualGroupA?: string[];
+  visualGroupB?: string[];
+  visualOperator?: '+' | '-' | '?';
+  clockTime?: { hours: number; minutes: number };
+  shapeVisual?: 'circle' | 'square' | 'triangle' | 'rectangle' | 'star' | 'heart';
+  colorSwatch?: string;
+  options: string[];
+  correctIndex: number;
+  hint: string;
+  explanation: string;
+}
+
+export interface FirebaseWebConfig {
+  apiKey: string;
+  authDomain: string;
+  projectId: string;
+  storageBucket?: string;
+  messagingSenderId?: string;
+  appId: string;
+  firestoreDatabaseId?: string;
+}

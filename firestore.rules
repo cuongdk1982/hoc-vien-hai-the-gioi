@@ -1,0 +1,58 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidFamilyDoc(data) {
+      return data.keys().hasOnly([
+        'ownerId',
+        'parentPin',
+        'eyeTimerMinutes',
+        'soundEnabled',
+        'children',
+        'rewards',
+        'redemptions',
+        'sessions',
+        'coopWins',
+        'updatedAt'
+      ])
+      && data.ownerId is string
+      && data.ownerId == request.auth.uid
+      && data.parentPin is string
+      && data.parentPin.size() == 4
+      && data.eyeTimerMinutes is int
+      && data.eyeTimerMinutes >= 5
+      && data.eyeTimerMinutes <= 60
+      && data.soundEnabled is bool
+      && data.children is list
+      && data.children.size() >= 1
+      && data.children.size() <= 6
+      && data.rewards is list
+      && data.rewards.size() <= 50
+      && data.redemptions is list
+      && data.redemptions.size() <= 100
+      && data.sessions is list
+      && data.sessions.size() <= 200
+      && data.coopWins is int
+      && data.coopWins >= 0
+      && data.updatedAt is int;
+    }
+
+    match /families/{userId} {
+      allow get: if isOwner(userId);
+      allow list: if false;
+      allow create: if isOwner(userId) && isValidFamilyDoc(request.resource.data);
+      allow update: if isOwner(userId)
+                    && resource.data.ownerId == request.auth.uid
+                    && isValidFamilyDoc(request.resource.data);
+      allow delete: if isOwner(userId);
+    }
+  }
+}

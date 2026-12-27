@@ -22,9 +22,15 @@ import { FamilyState, FirebaseWebConfig } from '../types';
 const CONFIG_STORAGE_KEY = 'hvhtg_firebase_config_v1';
 export const LOCAL_STATE_KEY = 'hvhtg_family_state_v1';
 
-// Optional bundled config: paste your Firebase Spark Web App config here if you want
-// every device opening your GitHub Pages link to be pre-connected automatically!
-export const BUNDLED_FIREBASE_CONFIG: FirebaseWebConfig | null = null;
+// Public Firebase Web App config for project conhoctap-7904c (protected by Firestore Rules)
+export const BUNDLED_FIREBASE_CONFIG: FirebaseWebConfig | null = {
+  apiKey: 'AIzaSyD1LQUHcs2cMePTP68spXuoAVKrjuXA710',
+  authDomain: 'conhoctap-7904c.firebaseapp.com',
+  projectId: 'conhoctap-7904c',
+  storageBucket: 'conhoctap-7904c.firebasestorage.app',
+  messagingSenderId: '402353188686',
+  appId: '1:402353188686:web:bf8a9d6a4d73853d7cf81f',
+};
 
 export enum OperationType {
   CREATE = 'create',

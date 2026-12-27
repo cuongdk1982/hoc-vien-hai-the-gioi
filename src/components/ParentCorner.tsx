@@ -14,11 +14,18 @@ import {
   Trash2,
   Upload,
   Users,
+  Volume2,
 } from 'lucide-react';
 import { ChildProfile, FamilyReward, FamilyState, FirebaseWebConfig, SubjectId } from '../types';
 import { LOCK_EMOJI_CHOICES, SUBJECT_META } from '../data/defaultState';
 import { parseFirebaseConfigInput } from '../services/firebaseSync';
-import { playClick } from '../utils/sound';
+import {
+  VoiceMode,
+  getVietnameseVoiceSummary,
+  playClick,
+  setVoiceMode,
+  speakText,
+} from '../utils/sound';
 
 interface ParentCornerProps {
   state: FamilyState;
@@ -68,6 +75,7 @@ export const ParentCorner: React.FC<ParentCornerProps> = ({
 
   // PIN change
   const [newPin, setNewPin] = useState(state.parentPin);
+  const [voiceSummary, setVoiceSummary] = useState(() => getVietnameseVoiceSummary());
 
   // Cloud config form
   const [configText, setConfigText] = useState(
@@ -426,6 +434,48 @@ export const ParentCorner: React.FC<ParentCornerProps> = ({
                       Lưu PIN
                     </button>
                   </div>
+                </div>
+              </div>
+
+              <div className="voice-setting-box">
+                <div className="form-field" style={{ marginBottom: 0 }}>
+                  <span>🗣️ Giọng đọc Tiếng Việt</span>
+                  <div className="inline-input-btn">
+                    <select
+                      value={voiceSummary.mode}
+                      onChange={(e) => {
+                        const mode = e.target.value as VoiceMode;
+                        setVoiceMode(mode);
+                        setVoiceSummary(getVietnameseVoiceSummary());
+                      }}
+                    >
+                      <option value="auto">
+                        Tự động (Dùng giọng Tiếng Việt máy, nếu thiếu tự chuyển giọng Tiếng Việt Online)
+                      </option>
+                      <option value="online">
+                        Luôn dùng giọng Tiếng Việt Online (Khuyên dùng nếu máy không có giọng Việt)
+                      </option>
+                      <option value="device">Ưu tiên giọng Tiếng Việt cài sẵn trên máy</option>
+                    </select>
+                    <button
+                      type="button"
+                      className="btn-secondary-sm"
+                      onClick={() =>
+                        speakText(
+                          'Xin chào hai anh em! Đây là giọng đọc tiếng Việt của Học Viện Hai Thế Giới!',
+                          'vi-VN',
+                          true
+                        )
+                      }
+                    >
+                      <Volume2 size={16} /> Nghe thử
+                    </button>
+                  </div>
+                  <small className="muted-text">
+                    {voiceSummary.hasDeviceViVoice
+                      ? `✅ Thiết bị có sẵn giọng Việt: ${voiceSummary.deviceVoiceName}`
+                      : 'ℹ️ Thiết bị chưa cài sẵn giọng Việt — ứng dụng sẽ tự động dùng giọng Tiếng Việt Online.'}
+                  </small>
                 </div>
               </div>
             </div>

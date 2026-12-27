@@ -1105,6 +1105,13 @@ button:disabled {
   flex: 1;
 }
 
+.speak-btn-group {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  flex-shrink: 0;
+}
+
 .btn-speak {
   display: inline-flex;
   align-items: center;
@@ -1117,6 +1124,18 @@ button:disabled {
   color: #ffffff;
   box-shadow: 0 3px 0 #0284c7;
   flex-shrink: 0;
+}
+
+.btn-speak-en {
+  background: #f59e0b;
+  color: #451a03;
+  box-shadow: 0 3px 0 #b45309;
+}
+
+.voice-setting-box {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid #e2e8f0;
 }
 
 .quiz-visual-stage {

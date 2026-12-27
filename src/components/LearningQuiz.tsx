@@ -43,24 +43,27 @@ export const LearningQuiz: React.FC<LearningQuizProps> = ({
 
   const current = questions[index];
 
-  // Auto-read aloud for 6yo child or English pronunciation
+  // Auto-read aloud in Vietnamese for 6yo child; for English words, read Vietnamese prompt first or English on tap
   useEffect(() => {
     if (!current || finished) return;
-    if (current.englishSpeech) {
-      speakText(current.englishSpeech, 'en-US', soundEnabled);
-    } else if (child.ageTrack === 'age6' && current.speechText) {
-      speakText(current.speechText, 'vi-VN', soundEnabled);
+    if (child.ageTrack === 'age6') {
+      if (current.englishSpeech) {
+        speakText(current.englishSpeech, 'en-US', soundEnabled);
+      } else {
+        speakText(current.speechText || current.prompt, 'vi-VN', soundEnabled);
+      }
     }
     return () => stopSpeaking();
   }, [current, finished, child.ageTrack, soundEnabled]);
 
-  const handleReadAloud = () => {
+  const handleReadVietnamese = () => {
     if (!current) return;
-    if (current.englishSpeech) {
-      speakText(current.englishSpeech, 'en-US', soundEnabled);
-    } else {
-      speakText(current.speechText || current.prompt, 'vi-VN', soundEnabled);
-    }
+    speakText(current.speechText || current.prompt, 'vi-VN', soundEnabled);
+  };
+
+  const handleReadEnglish = () => {
+    if (!current?.englishSpeech) return;
+    speakText(current.englishSpeech, 'en-US', soundEnabled);
   };
 
   const handleSelect = (optIdx: number) => {
@@ -181,15 +184,28 @@ export const LearningQuiz: React.FC<LearningQuizProps> = ({
       <main className="quiz-card">
         <div className="quiz-prompt-row">
           <h2 className="quiz-prompt">{current.prompt}</h2>
-          <button
-            id="btn-quiz-speak"
-            className="btn-speak"
-            onClick={handleReadAloud}
-            title={current.englishSpeech ? 'Nghe phát âm tiếng Anh' : 'Nghe đọc câu hỏi'}
-          >
-            <Volume2 size={22} />
-            <span>{current.englishSpeech ? 'Nghe tiếng Anh' : 'Đọc câu hỏi'}</span>
-          </button>
+          <div className="speak-btn-group">
+            <button
+              id="btn-quiz-speak"
+              className="btn-speak"
+              onClick={handleReadVietnamese}
+              title="Nghe đọc câu hỏi bằng tiếng Việt"
+            >
+              <Volume2 size={20} />
+              <span>Đọc Tiếng Việt</span>
+            </button>
+            {current.englishSpeech && (
+              <button
+                id="btn-quiz-speak-en"
+                className="btn-speak btn-speak-en"
+                onClick={handleReadEnglish}
+                title="Nghe phát âm từ tiếng Anh"
+              >
+                <Volume2 size={20} />
+                <span>Nghe Tiếng Anh</span>
+              </button>
+            )}
+          </div>
         </div>
 
         {/* Visual helpers */}

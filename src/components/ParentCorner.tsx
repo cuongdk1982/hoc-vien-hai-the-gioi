@@ -362,6 +362,10 @@ export const ParentCorner: React.FC<ParentCornerProps> = ({
     if (sub === 'balance') return '⚖️ So Sánh Trực Quan';
     if (sub === 'exam') return '🏆 Kiểm Tra Cuối Tuần';
     if (sub === 'mistake-review') return '🧠 Ôn Câu Hay Sai';
+    if (sub === 'honeycomb') return '🐝 Tổ Ong Tư Duy';
+    if (sub === 'discovery') return '🌍 Phòng Lab Khám Phá';
+    if (sub === 'english-studio') return '🗣️ Tiếng Anh Chuẩn (IPA/Truyện)';
+    if (sub === 'arcade') return '🎮 Trò Chơi Trí Tuệ';
     const meta = SUBJECT_META[sub as SubjectId];
     return meta ? `${meta.emoji} ${meta.name}` : sub;
   };

@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
+  BookOpen,
   HelpCircle,
   Heart,
   RotateCcw,
@@ -22,10 +23,11 @@ import {
   getChildTotalCorrect,
   getUnlockedCreativeTier,
 } from '../data/defaultState';
-import { getGirlQuestions, getGirlWeeklyExam } from '../data/questionsGirl';
-import { getBoyQuestions, getBoyWeeklyExam } from '../data/questionsBoy';
+import { getGirlBank, getGirlQuestions, getGirlWeeklyExam } from '../data/questionsGirl';
+import { getBoyBank, getBoyQuestions, getBoyWeeklyExam } from '../data/questionsBoy';
 import { ClockSvg } from './ClockSvg';
 import { ShapeSvg } from './ShapeSvg';
+import { TheoryModal } from './TheoryModal';
 import {
   playClick,
   playCorrect,
@@ -46,6 +48,7 @@ interface LearningQuizProps {
   subject: SubjectId;
   initialPlayMode?: QuizPlayMode;
   specialSession?: 'mistake-review' | 'weekly-exam';
+  weaknessTopic?: string;
   customQuestions: CustomQuestionItem[];
   questionCount: number;
   unlockCorrectStep: number;
@@ -78,11 +81,27 @@ interface MemoryCard {
 const BALLOON_COLORS_PRINCESS = ['#f472b6', '#fb7185', '#f59e0b', '#38bdf8'];
 const BALLOON_COLORS_SPACE = ['#0ea5e9', '#10b981', '#f59e0b', '#06b6d4'];
 
+function isAdvancedQuestion(q: QuizQuestion): boolean {
+  const tag = (q.sourceTag || '').toLowerCase();
+  const pr = q.prompt.toLowerCase();
+  return (
+    tag.includes('tư duy') ||
+    tag.includes('vận dụng') ||
+    tag.includes('tìm x') ||
+    tag.includes('cân') ||
+    tag.includes('biểu thức') ||
+    tag.includes('chu vi') ||
+    tag.includes('nhân hóa') ||
+    pr.length > 72
+  );
+}
+
 export const LearningQuiz: React.FC<LearningQuizProps> = ({
   child,
   subject,
   initialPlayMode = 'classic',
   specialSession,
+  weaknessTopic,
   customQuestions,
   questionCount,
   unlockCorrectStep,
@@ -101,6 +120,8 @@ export const LearningQuiz: React.FC<LearningQuizProps> = ({
   const [playMode, setPlayMode] = useState<QuizPlayMode>(
     specialSession ? 'classic' : initialPlayMode
   );
+  const [difficulty, setDifficulty] = useState<'all' | 'basic' | 'advanced'>('all');
+  const [showTheory, setShowTheory] = useState(false);
 
   const tierBefore = useMemo(
     () => getUnlockedCreativeTier(child, unlockCorrectStep, lockCreativeByLearning),
@@ -114,6 +135,22 @@ export const LearningQuiz: React.FC<LearningQuizProps> = ({
   );
 
   const questions: QuizQuestion[] = useMemo(() => {
+    if (weaknessTopic) {
+      const fromMistakes = (child.mistakes || [])
+        .filter((m) => (m.question.sourceTag || SUBJECT_META[m.subject].name) === weaknessTopic)
+        .map((m) => m.question);
+      const bank =
+        child.ageTrack === 'age6'
+          ? getGirlBank(subject, customQuestions)
+          : getBoyBank(subject, customQuestions);
+      const matchingBank = bank.filter(
+        (q) =>
+          (q.sourceTag || SUBJECT_META[q.subject].name) === weaknessTopic &&
+          !fromMistakes.some((m) => m.id === q.id)
+      );
+      const combined = [...fromMistakes, ...matchingBank];
+      if (combined.length >= 5) return combined.slice(0, Math.min(12, combined.length));
+    }
     if (specialSession === 'mistake-review') {
       const pool = (child.mistakes || []).map((m) => m.question);
       return pool.slice(0, Math.min(15, pool.length));
@@ -124,10 +161,32 @@ export const LearningQuiz: React.FC<LearningQuizProps> = ({
         : getBoyWeeklyExam(customQuestions);
     }
     const desiredCount = playMode === 'memory' ? 6 : totalQuestions;
+    if (difficulty !== 'all') {
+      const fullBank =
+        child.ageTrack === 'age6'
+          ? getGirlBank(subject, customQuestions)
+          : getBoyBank(subject, customQuestions);
+      const filtered = fullBank.filter((q) =>
+        difficulty === 'advanced' ? isAdvancedQuestion(q) : !isAdvancedQuestion(q)
+      );
+      if (filtered.length >= desiredCount) {
+        return [...filtered].sort(() => Math.random() - 0.5).slice(0, desiredCount);
+      }
+    }
     return child.ageTrack === 'age6'
       ? getGirlQuestions(subject, desiredCount, customQuestions)
       : getBoyQuestions(subject, desiredCount, customQuestions);
-  }, [child.ageTrack, child.mistakes, customQuestions, playMode, specialSession, subject, totalQuestions]);
+  }, [
+    child.ageTrack,
+    child.mistakes,
+    customQuestions,
+    difficulty,
+    playMode,
+    specialSession,
+    subject,
+    totalQuestions,
+    weaknessTopic,
+  ]);
 
   // Classic / Balloon / Racing states
   const [index, setIndex] = useState(0);
@@ -587,7 +646,7 @@ export const LearningQuiz: React.FC<LearningQuizProps> = ({
         </div>
       </header>
 
-      {/* Play Mode Selector Bar (for regular subject lessons) */}
+      {/* Play Mode & Difficulty Selector Bar (for regular subject lessons) */}
       {!specialSession && (
         <div className="quiz-mode-bar">
           <span className="quiz-mode-label">Kiểu chơi:</span>
@@ -619,7 +678,65 @@ export const LearningQuiz: React.FC<LearningQuizProps> = ({
           >
             🃏 Lật Thẻ Ghép Đôi
           </button>
+
+          {!weaknessTopic && (
+            <div className="difficulty-pills">
+              <button
+                className={`diff-chip ${difficulty === 'all' ? 'active' : ''}`}
+                onClick={() => {
+                  playClick(soundEnabled);
+                  setDifficulty('all');
+                  setIndex(0);
+                  setSelected(null);
+                }}
+              >
+                Tổng hợp
+              </button>
+              <button
+                className={`diff-chip ${difficulty === 'basic' ? 'active' : ''}`}
+                onClick={() => {
+                  playClick(soundEnabled);
+                  setDifficulty('basic');
+                  setIndex(0);
+                  setSelected(null);
+                }}
+              >
+                Cơ bản
+              </button>
+              <button
+                className={`diff-chip ${difficulty === 'advanced' ? 'active' : ''}`}
+                onClick={() => {
+                  playClick(soundEnabled);
+                  setDifficulty('advanced');
+                  setIndex(0);
+                  setSelected(null);
+                }}
+              >
+                Nâng cao
+              </button>
+            </div>
+          )}
+
+          <button
+            id="btn-quiz-theory"
+            className="btn-theory-pill"
+            onClick={() => {
+              playClick(soundEnabled);
+              setShowTheory(true);
+            }}
+          >
+            <BookOpen size={15} /> Ôn nhanh 1 phút
+          </button>
         </div>
+      )}
+
+      {showTheory && (
+        <TheoryModal
+          ageTrack={child.ageTrack}
+          theme={child.theme}
+          subject={subject}
+          onClose={() => setShowTheory(false)}
+        />
       )}
 
       {/* MEMORY CARD MATCHING MODE */}

@@ -40,6 +40,10 @@ import { ChildDashboard } from './components/ChildDashboard';
 import { LearningQuiz, QuizAnswerResult } from './components/LearningQuiz';
 import { WritingStudio } from './components/WritingStudio';
 import { CompareBalanceGame } from './components/CompareBalanceGame';
+import { DiscoveryLab } from './components/DiscoveryLab';
+import { EnglishStudio } from './components/EnglishStudio';
+import { HoneycombMath } from './components/HoneycombMath';
+import { GameArcadeHub } from './components/GameArcadeHub';
 import { StoryLibrary } from './components/StoryLibrary';
 import { StickerStudio } from './components/StickerStudio';
 import { ColoringStudio } from './components/ColoringStudio';
@@ -56,9 +60,14 @@ type Screen =
       childId: string;
       subject: SubjectId;
       specialSession?: 'mistake-review' | 'weekly-exam';
+      weaknessTopic?: string;
     }
   | { view: 'writing'; childId: string }
   | { view: 'balance'; childId: string }
+  | { view: 'honeycomb'; childId: string }
+  | { view: 'english-studio'; childId: string }
+  | { view: 'discovery'; childId: string }
+  | { view: 'arcade'; childId: string }
   | { view: 'stories'; childId: string }
   | { view: 'sticker'; childId: string }
   | { view: 'coloring'; childId: string }
@@ -696,6 +705,65 @@ export const App: React.FC = () => {
       )
     : 0;
 
+  const handleGenericLabAward = (
+    childId: string,
+    category: SessionCategory,
+    subjectCredit: SubjectId,
+    correct: number,
+    total: number,
+    earned: number
+  ) => {
+    const today = todayKey();
+    commitState((prev) => {
+      const target = prev.children.find((c) => c.id === childId);
+      return {
+        ...prev,
+        children: prev.children.map((c) => {
+          if (c.id !== childId) return c;
+          const mission = ensureTodayMission(c.dailyMission);
+          const st = c.subjectStats[subjectCredit];
+          return {
+            ...c,
+            currency: c.currency + earned,
+            totalEarned: c.totalEarned + earned,
+            lastStudyDate: today,
+            pet: { ...c.pet, food: c.pet.food + Math.floor(correct / 4) },
+            subjectStats: {
+              ...c.subjectStats,
+              [subjectCredit]: {
+                attempted: st.attempted + total,
+                correct: st.correct + correct,
+                lessonsCompleted: st.lessonsCompleted + (total >= 6 ? 1 : 0),
+              },
+            },
+            dailyMission: {
+              ...mission,
+              questionsAnsweredToday: mission.questionsAnsweredToday + total,
+              correctToday: mission.correctToday + correct,
+              lessonsCompletedToday: mission.lessonsCompletedToday + (total >= 6 ? 1 : 0),
+              subjectsStudiedToday: Array.from(
+                new Set([...mission.subjectsStudiedToday, subjectCredit])
+              ),
+            },
+          };
+        }),
+        sessions: [
+          {
+            id: `${category}-${Date.now()}`,
+            childId,
+            childName: target?.name || 'Bé',
+            subject: category,
+            correct,
+            total,
+            earned,
+            timestamp: Date.now(),
+          },
+          ...prev.sessions,
+        ].slice(0, 120),
+      };
+    });
+  };
+
   return (
     <>
       {screen.view === 'welcome' && (
@@ -731,8 +799,8 @@ export const App: React.FC = () => {
             commitState((prev) => ({ ...prev, soundEnabled: !prev.soundEnabled }))
           }
           onSwitchChild={() => setScreen({ view: 'welcome' })}
-          onStartSubject={(subject) =>
-            setScreen({ view: 'quiz', childId: activeChild.id, subject })
+          onStartSubject={(subject, weaknessTopic) =>
+            setScreen({ view: 'quiz', childId: activeChild.id, subject, weaknessTopic })
           }
           onStartMistakeReview={() =>
             setScreen({
@@ -752,6 +820,10 @@ export const App: React.FC = () => {
           }
           onOpenWriting={() => setScreen({ view: 'writing', childId: activeChild.id })}
           onOpenBalance={() => setScreen({ view: 'balance', childId: activeChild.id })}
+          onOpenHoneycomb={() => setScreen({ view: 'honeycomb', childId: activeChild.id })}
+          onOpenEnglishStudio={() => setScreen({ view: 'english-studio', childId: activeChild.id })}
+          onOpenDiscovery={() => setScreen({ view: 'discovery', childId: activeChild.id })}
+          onOpenArcade={() => setScreen({ view: 'arcade', childId: activeChild.id })}
           onOpenStudio={(studio) =>
             setScreen({ view: studio, childId: activeChild.id })
           }
@@ -785,6 +857,7 @@ export const App: React.FC = () => {
           child={activeChild}
           subject={screen.subject}
           specialSession={screen.specialSession}
+          weaknessTopic={screen.weaknessTopic}
           customQuestions={familyState.customQuestions}
           questionCount={familyState.questionsPerLesson}
           unlockCorrectStep={familyState.unlockCorrectStep}
@@ -794,6 +867,51 @@ export const App: React.FC = () => {
           soundEnabled={familyState.soundEnabled}
           onBack={() => setScreen({ view: 'dashboard', childId: activeChild.id })}
           onComplete={(payload) => handleQuizComplete(activeChild.id, payload)}
+        />
+      )}
+
+      {screen.view === 'honeycomb' && activeChild && (
+        <HoneycombMath
+          child={activeChild}
+          soundEnabled={familyState.soundEnabled}
+          onBack={() => setScreen({ view: 'dashboard', childId: activeChild.id })}
+          onComplete={(correct, total, earned) =>
+            handleGenericLabAward(activeChild.id, 'honeycomb', 'math', correct, total, earned)
+          }
+        />
+      )}
+
+      {screen.view === 'english-studio' && activeChild && (
+        <EnglishStudio
+          child={activeChild}
+          soundEnabled={familyState.soundEnabled}
+          onBack={() => setScreen({ view: 'dashboard', childId: activeChild.id })}
+          onAwardLearning={(correct, total, earned) =>
+            handleGenericLabAward(activeChild.id, 'english-studio', 'english', correct, total, earned)
+          }
+        />
+      )}
+
+      {screen.view === 'discovery' && activeChild && (
+        <DiscoveryLab
+          child={activeChild}
+          soundEnabled={familyState.soundEnabled}
+          onBack={() => setScreen({ view: 'dashboard', childId: activeChild.id })}
+          onAwardLearning={(correct, total, earned) =>
+            handleGenericLabAward(activeChild.id, 'discovery', 'logic', correct, total, earned)
+          }
+        />
+      )}
+
+      {screen.view === 'arcade' && activeChild && (
+        <GameArcadeHub
+          child={activeChild}
+          customQuestions={familyState.customQuestions}
+          soundEnabled={familyState.soundEnabled}
+          onBack={() => setScreen({ view: 'dashboard', childId: activeChild.id })}
+          onAwardLearning={(correct, total, earned) =>
+            handleGenericLabAward(activeChild.id, 'arcade', 'logic', correct, total, earned)
+          }
         />
       )}
 

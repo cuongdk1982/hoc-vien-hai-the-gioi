@@ -1,17 +1,23 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   Blocks,
   BookOpen,
   Brain,
   Clock,
+  Gamepad2,
   Gift,
+  Globe2,
+  Headphones,
+  Hexagon,
   Lock,
   Palette,
   PenTool,
+  RefreshCw,
   Scale,
   Sparkles,
   Sticker,
   Swords,
+  Target,
   Trophy,
   Unlock,
   Users,
@@ -39,10 +45,12 @@ import {
   evaluateDailyMissions,
   getPetStage,
 } from '../data/gamificationData';
+import { getTodayIdiom } from '../data/theoryAndIdiomsData';
 import { getGirlBankCount } from '../data/questionsGirl';
 import { getBoyBankCount } from '../data/questionsBoy';
 import { RewardHubModal } from './RewardHubModal';
-import { playClick, playFanfare } from '../utils/sound';
+import { TheoryModal } from './TheoryModal';
+import { playClick, playFanfare, speakText } from '../utils/sound';
 
 interface ChildDashboardProps {
   child: ChildProfile;
@@ -57,11 +65,15 @@ interface ChildDashboardProps {
   eyeMinutesLeft: number;
   onToggleSound: () => void;
   onSwitchChild: () => void;
-  onStartSubject: (subject: SubjectId) => void;
+  onStartSubject: (subject: SubjectId, weaknessTopic?: string) => void;
   onStartMistakeReview: () => void;
   onStartWeeklyExam: () => void;
   onOpenWriting: () => void;
   onOpenBalance: () => void;
+  onOpenHoneycomb: () => void;
+  onOpenEnglishStudio: () => void;
+  onOpenDiscovery: () => void;
+  onOpenArcade: () => void;
   onOpenStudio: (studio: 'sticker' | 'coloring' | 'voxel' | 'cards' | 'stories') => void;
   onOpenCoop: () => void;
   onRedeemReward: (reward: FamilyReward) => void;
@@ -91,6 +103,10 @@ export const ChildDashboard: React.FC<ChildDashboardProps> = ({
   onStartWeeklyExam,
   onOpenWriting,
   onOpenBalance,
+  onOpenHoneycomb,
+  onOpenEnglishStudio,
+  onOpenDiscovery,
+  onOpenArcade,
   onOpenStudio,
   onOpenCoop,
   onRedeemReward,
@@ -111,6 +127,27 @@ export const ChildDashboard: React.FC<ChildDashboardProps> = ({
   const [hubModalTab, setHubModalTab] = useState<'missions' | 'pet' | 'wheel' | 'badges' | null>(
     null
   );
+  const [idiomOffset, setIdiomOffset] = useState(0);
+  const [theorySubject, setTheorySubject] = useState<SubjectId | null>(null);
+
+  const todayIdiom = useMemo(() => getTodayIdiom(idiomOffset), [idiomOffset]);
+
+  // Compute top weak topic from child's mistake notebook
+  const topWeakness = useMemo(() => {
+    const mistakes = child.mistakes || [];
+    if (mistakes.length === 0) return null;
+    const counts = new Map<string, { topic: string; subject: SubjectId; count: number }>();
+    for (const m of mistakes) {
+      const topic = m.question.sourceTag || SUBJECT_META[m.subject].name;
+      const cur = counts.get(topic);
+      counts.set(topic, {
+        topic,
+        subject: m.subject,
+        count: (cur?.count || 0) + m.wrongCount,
+      });
+    }
+    return Array.from(counts.values()).sort((a, b) => b.count - a.count)[0] || null;
+  }, [child.mistakes]);
 
   const totalCorrect = getChildTotalCorrect(child);
   const unlockedTier = getUnlockedCreativeTier(child, unlockCorrectStep, lockCreativeByLearning);
@@ -235,6 +272,41 @@ export const ChildDashboard: React.FC<ChildDashboardProps> = ({
       </header>
 
       <main className="dash-main">
+        {/* Daily Vietnamese Idiom Banner */}
+        <section id="banner-daily-idiom" className="idiom-banner">
+          <div className="idiom-left">
+            <span className="idiom-emoji">{todayIdiom.emoji}</span>
+            <div>
+              <div className="idiom-tag">📜 Thành ngữ hay hôm nay</div>
+              <strong className="idiom-phrase">"{todayIdiom.phrase}"</strong>
+              <p className="idiom-meaning">
+                {todayIdiom.meaning} <em>({todayIdiom.example})</em>
+              </p>
+            </div>
+          </div>
+          <div className="idiom-actions">
+            <button
+              className="btn-tool"
+              onClick={() =>
+                speakText(`${todayIdiom.phrase}. ${todayIdiom.meaning}`, 'vi-VN', soundEnabled)
+              }
+              title="Nghe giải thích thành ngữ"
+            >
+              <Volume2 size={15} /> Nghe
+            </button>
+            <button
+              className="btn-tool"
+              onClick={() => {
+                playClick(soundEnabled);
+                setIdiomOffset((o) => o + 1);
+              }}
+              title="Xem câu thành ngữ khác"
+            >
+              <RefreshCw size={15} /> Câu khác
+            </button>
+          </div>
+        </section>
+
         {/* Compact Daily Mission + Virtual Pet + Lucky Wheel Strip */}
         <section className="daily-companion-strip">
           <button
@@ -293,21 +365,51 @@ export const ChildDashboard: React.FC<ChildDashboardProps> = ({
           </button>
         </section>
 
-        {/* Step 1 Highlight: Learning Subjects FIRST (5 Subjects + Special Practice Tools) */}
+        {/* Step 1 Highlight: Learning Subjects FIRST (5 Subjects + Quick Theory) */}
         <section id="section-subjects" className="dash-section">
           <div className="section-heading-row">
-            <h1>
-              {isSpace
-                ? `📚 Nhiệm Vụ Học Tập Hôm Nay (${questionsPerLesson} câu/bài)`
-                : `📚 Chọn Môn Học Hôm Nay (${questionsPerLesson} câu/bài)`}
-            </h1>
-            <p className="section-subtitle">
-              {isCreativeLocked
-                ? `Trả lời đúng ${remainingForUnlock} câu nữa để mở khóa Góc Sáng Tạo & Thư Viện Truyện nhé! (Trong mỗi môn có 4 kiểu chơi siêu vui!)`
-                : unlockedTier < 4
-                ? `Đang ở Chặng ${unlockedTier}/4 — trả lời đúng thêm ${remainingForNextTier} câu để mở khóa Chặng ${nextTier}!`
-                : '🏆 Tuyệt vời! Con đã mở khóa trọn bộ 4 chặng Góc Sáng Tạo & Thư Viện Truyện!'}
-            </p>
+            <div>
+              <h1>
+                {isSpace
+                  ? `📚 Nhiệm Vụ Học Tập Hôm Nay (${questionsPerLesson} câu/bài)`
+                  : `📚 Chọn Môn Học Hôm Nay (${questionsPerLesson} câu/bài)`}
+              </h1>
+              <p className="section-subtitle">
+                {isCreativeLocked
+                  ? `Trả lời đúng ${remainingForUnlock} câu nữa để mở khóa Góc Sáng Tạo & Thư Viện Truyện nhé!`
+                  : unlockedTier < 4
+                  ? `Đang ở Chặng ${unlockedTier}/4 — trả lời đúng thêm ${remainingForNextTier} câu để mở khóa Chặng ${nextTier}!`
+                  : '🏆 Tuyệt vời! Con đã mở khóa trọn bộ 4 chặng Góc Sáng Tạo & Thư Viện Truyện!'}
+              </p>
+            </div>
+            <div className="quick-theory-bar">
+              <span>📘 Ôn nhanh 1 phút:</span>
+              {ALL_SUBJECTS.map((s) => {
+                const shortLabel =
+                  s === 'math'
+                    ? 'Toán'
+                    : s === 'vietnamese'
+                    ? 'T.Việt'
+                    : s === 'english'
+                    ? 'T.Anh'
+                    : s === 'logic'
+                    ? 'Tư duy'
+                    : 'Kỹ năng';
+                return (
+                  <button
+                    key={s}
+                    id={`btn-theory-${s}`}
+                    className="mini-theory-btn"
+                    onClick={() => {
+                      playClick(soundEnabled);
+                      setTheorySubject(s);
+                    }}
+                  >
+                    {SUBJECT_META[s].emoji} {shortLabel}
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           <div className="subjects-grid">
@@ -369,8 +471,100 @@ export const ChildDashboard: React.FC<ChildDashboardProps> = ({
             })}
           </div>
 
-          {/* Special Practice Row: Mistake Notebook, Weekly Exam, Writing Ô Ly & Balance Scale */}
+          {/* Targeted Weakness Drill Banner (appears automatically if child has mistakes) */}
+          {topWeakness && (
+            <div className="weakness-alert-bar">
+              <div className="weakness-info">
+                <Target size={22} />
+                <div>
+                  <strong>🎯 Phân tích Điểm Yếu cần ôn: {topWeakness.topic}</strong>
+                  <small>
+                    Bé từng nhầm {topWeakness.count} lần ở chuyên đề này — luyện tập trung ngay để nắm vững 100%!
+                  </small>
+                </div>
+              </div>
+              <button
+                className="btn-primary-sm"
+                onClick={() => {
+                  playClick(soundEnabled);
+                  onStartSubject(topWeakness.subject, topWeakness.topic);
+                }}
+              >
+                Luyện chuyên đề này →
+              </button>
+            </div>
+          )}
+
+          {/* Special Practice & Interactive Labs Row */}
           <div className="practice-tools-grid">
+            <button
+              id="btn-honeycomb-math"
+              className="practice-card honeycomb-accent"
+              onClick={() => {
+                playClick(soundEnabled);
+                onOpenHoneycomb();
+              }}
+            >
+              <div className="practice-icon">
+                <Hexagon size={24} />
+              </div>
+              <div className="practice-body">
+                <strong>🐝 Tổ Ong Tư Duy (Điền Số)</strong>
+                <small>Bàn phím số to chống đoán mò A/B/C/D • Dãy số, Tìm X, Rút về đơn vị!</small>
+              </div>
+            </button>
+
+            <button
+              id="btn-english-studio"
+              className="practice-card english-accent"
+              onClick={() => {
+                playClick(soundEnabled);
+                onOpenEnglishStudio();
+              }}
+            >
+              <div className="practice-icon">
+                <Headphones size={24} />
+              </div>
+              <div className="practice-body">
+                <strong>🗣️ Tiếng Anh Chuẩn (Truyện &amp; IPA)</strong>
+                <small>Truyện tranh chạm từ là đọc, Phản xạ giao tiếp &amp; Bảng âm IPA chuẩn!</small>
+              </div>
+            </button>
+
+            <button
+              id="btn-discovery-lab"
+              className="practice-card discovery-accent"
+              onClick={() => {
+                playClick(soundEnabled);
+                onOpenDiscovery();
+              }}
+            >
+              <div className="practice-icon">
+                <Globe2 size={24} />
+              </div>
+              <div className="practice-body">
+                <strong>🌍 Phòng Lab Địa Cầu &amp; Vũ Trụ</strong>
+                <small>Quả Địa Cầu 22 nước song ngữ, Hệ Mặt Trời quay &amp; So sánh kích thước!</small>
+              </div>
+            </button>
+
+            <button
+              id="btn-arcade-hub"
+              className="practice-card arcade-accent"
+              onClick={() => {
+                playClick(soundEnabled);
+                onOpenArcade();
+              }}
+            >
+              <div className="practice-icon">
+                <Gamepad2 size={24} />
+              </div>
+              <div className="practice-body">
+                <strong>🎮 Triệu Phú, Đuổi Hình &amp; Gõ 10 Ngón</strong>
+                <small>Ai Là Triệu Phú Nhí, Đuổi Hình Bắt Chữ, Ghép Chữ &amp; Tập gõ 10 ngón!</small>
+              </div>
+            </button>
+
             <button
               id="btn-mistake-notebook"
               className={`practice-card ${mistakeCount > 0 ? 'has-mistakes' : ''}`}
@@ -408,7 +602,7 @@ export const ChildDashboard: React.FC<ChildDashboardProps> = ({
               <div className="practice-body">
                 <strong>🏆 Kiểm Tra Cuối Tuần (15 câu)</strong>
                 <small>
-                  Đạt ≥ {weeklyExamPassPercent}% nhận +20 {currencyEmoji} &amp; +1 🎟️ Vé Quay! (Đã vượt {child.weeklyExamsPassed} lần)
+                  Đạt ≥ {weeklyExamPassPercent}% nhận +20 {currencyEmoji} &amp; +1 🎟️ Vé Quay!
                 </small>
               </div>
             </button>
@@ -425,9 +619,9 @@ export const ChildDashboard: React.FC<ChildDashboardProps> = ({
                 <PenTool size={24} />
               </div>
               <div className="practice-body">
-                <strong>✍️ Tập Viết Vở 4 Ô Ly Chuẩn</strong>
+                <strong>✍️ Tập Viết Ô Ly Chuẩn (5 Ô Ly)</strong>
                 <small>
-                  Luyện viết 29 chữ cái &amp; số 0–9 có nét đứt hướng dẫn ({(child.writingDoneIds || []).length}/39 chữ).
+                  29 chữ viết thường &amp; số 0–9 chuẩn tiểu học, tự động nắn nét ({(child.writingDoneIds || []).length}/39).
                 </small>
               </div>
             </button>
@@ -501,7 +695,7 @@ export const ChildDashboard: React.FC<ChildDashboardProps> = ({
           </section>
         )}
 
-        {/* Creative Studios & Story Library (Locked until Tier 1 reached when lockCreativeByLearning=true) */}
+        {/* Creative Studios & Story Library */}
         <section className="dash-section">
           <div className="section-heading-row">
             <h2>
@@ -622,7 +816,6 @@ export const ChildDashboard: React.FC<ChildDashboardProps> = ({
               </>
             )}
 
-            {/* Narrated Story Library Card */}
             <button
               id="btn-studio-stories"
               className={`studio-feature-card card-accent-story ${isCreativeLocked ? 'studio-locked' : ''}`}
@@ -674,6 +867,16 @@ export const ChildDashboard: React.FC<ChildDashboardProps> = ({
           </div>
         </section>
       </main>
+
+      {/* 1-Minute Quick Theory Modal */}
+      {theorySubject && (
+        <TheoryModal
+          ageTrack={child.ageTrack}
+          theme={child.theme}
+          subject={theorySubject}
+          onClose={() => setTheorySubject(null)}
+        />
+      )}
 
       {/* Reward / Missions / Pet / Wheel / Badges Hub Modal */}
       {hubModalTab && (

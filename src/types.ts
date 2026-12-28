@@ -142,7 +142,11 @@ export type SessionCategory =
   | 'writing'
   | 'balance'
   | 'exam'
-  | 'mistake-review';
+  | 'mistake-review'
+  | 'honeycomb'
+  | 'discovery'
+  | 'english-studio'
+  | 'arcade';
 
 export interface StudySessionLog {
   id: string;

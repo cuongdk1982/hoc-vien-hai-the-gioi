@@ -5089,3 +5089,106 @@ body,
     font-size: 1.06rem;
   }
 }
+
+/* ======================== ENHANCED VIETNAMESE 5-Ô-LY HANDWRITING TRACER ======================== */
+
+.writing-title-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.stroke-step-badge {
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 800;
+  background: rgba(14, 165, 233, 0.14);
+  color: #0284c7;
+}
+
+.writing-head-btns {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.oly-canvas-wrapper {
+  max-width: 400px;
+  border: 3px solid #1d4ed8;
+}
+
+.oly-canvas-wrapper.oly-morphed-done {
+  border-color: #10b981;
+  box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.2), 0 14px 28px rgba(16, 185, 129, 0.15);
+}
+
+.oly-interactive-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+  user-select: none;
+  cursor: crosshair;
+}
+
+.oly-start-halo {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pulseDot 1.25s ease-in-out infinite;
+}
+
+.oly-end-star {
+  pointer-events: none;
+  user-select: none;
+}
+
+@keyframes morphPop {
+  0% { transform: scale(0.94); opacity: 0.7; }
+  55% { transform: scale(1.04); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+.oly-morphed-letter {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: morphPop 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.oly-celebration-pill {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 16px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #10b981, #059669);
+  color: #ffffff;
+  font-weight: 800;
+  font-size: 0.88rem;
+  box-shadow: 0 8px 20px rgba(5, 150, 105, 0.35);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.writing-guide-hint {
+  margin-bottom: 12px;
+  padding: 9px 14px;
+  border-radius: 12px;
+  background: #fef3c7;
+  color: #92400e;
+  font-weight: 800;
+  font-size: 0.88rem;
+  text-align: center;
+}
+
+.glyph-mini-svg {
+  width: 34px;
+  height: 42px;
+  display: block;
+  margin: 0 auto;
+}

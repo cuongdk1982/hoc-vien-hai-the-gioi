@@ -1,6 +1,7 @@
 export type WorldTheme = 'princess' | 'space';
 export type AgeTrack = 'age6' | 'grade3';
-export type SubjectId = 'math' | 'vietnamese' | 'english' | 'logic';
+export type SubjectId = 'math' | 'vietnamese' | 'english' | 'logic' | 'lifeskills';
+export type QuizPlayMode = 'classic' | 'balloon' | 'racing' | 'memory';
 
 export interface SubjectStat {
   attempted: number;
@@ -41,6 +42,40 @@ export interface SavedVoxelBuild {
   savedAt: number;
 }
 
+export interface MistakeEntry {
+  questionId: string;
+  subject: SubjectId;
+  question: QuizQuestion;
+  wrongCount: number;
+  consecutiveCorrect: number; // cleared automatically once >= 2
+  lastMissedAt: number;
+}
+
+export interface DailyMissionState {
+  dateKey: string; // YYYY-MM-DD
+  questionsAnsweredToday: number;
+  correctToday: number;
+  lessonsCompletedToday: number;
+  maxComboToday: number;
+  subjectsStudiedToday: SubjectId[];
+  chestClaimed: boolean;
+}
+
+export interface PetState {
+  speciesId: string;
+  name: string;
+  xp: number;
+  food: number;
+  lastFedAt: number;
+}
+
+export interface WeeklyExamRecord {
+  score: number;
+  total: number;
+  passed: boolean;
+  date: string;
+}
+
 export interface ChildProfile {
   id: string;
   name: string;
@@ -66,6 +101,18 @@ export interface ChildProfile {
   unlockedBlocks: string[];
   voxelBuilds: SavedVoxelBuild[];
   collectedCards: string[];
+  // New Gamification & Mastery data
+  mistakes: MistakeEntry[];
+  dailyMission: DailyMissionState;
+  spinTickets: number;
+  unlockedHats: string[];
+  equippedHatId: string;
+  pet: PetState;
+  badges: string[];
+  writingDoneIds: string[];
+  storiesReadIds: string[];
+  weeklyExamsPassed: number;
+  lastExamResult?: WeeklyExamRecord;
 }
 
 export interface FamilyReward {
@@ -88,15 +135,29 @@ export interface RewardRedemption {
   createdAt: number;
 }
 
+export type SessionCategory =
+  | SubjectId
+  | 'coop'
+  | 'pk'
+  | 'writing'
+  | 'balance'
+  | 'exam'
+  | 'mistake-review';
+
 export interface StudySessionLog {
   id: string;
   childId: string;
   childName: string;
-  subject: SubjectId | 'coop';
+  subject: SessionCategory;
   correct: number;
   total: number;
   earned: number;
   timestamp: number;
+}
+
+export interface CustomQuestionItem extends QuizQuestion {
+  targetTrack: AgeTrack;
+  createdAt: number;
 }
 
 export interface FamilyState {
@@ -107,12 +168,17 @@ export interface FamilyState {
   // Parent-configurable learning & Candy-Crush milestone lock settings
   questionsPerLesson: number; // default 20, configurable 5-30
   unlockCorrectStep: number; // default 20 correct answers per creative tier unlock, configurable 5-50
-  lockCreativeByLearning: boolean; // default true: must answer enough correct questions to unlock creative corner & tiers
+  lockCreativeByLearning: boolean; // default true
+  antiGuessingEnabled: boolean; // default true: short cooldown on wrong answers
+  weeklyExamPassPercent: number; // default 70
+  customQuestions: CustomQuestionItem[];
   children: ChildProfile[];
   rewards: FamilyReward[];
   redemptions: RewardRedemption[];
   sessions: StudySessionLog[];
   coopWins: number;
+  pkWinsGirl: number;
+  pkWinsBoy: number;
   updatedAt: number;
 }
 

@@ -6,17 +6,22 @@ import {
   FamilyReward,
   FamilyState,
   FirebaseWebConfig,
+  MistakeEntry,
   SavedColoringWork,
   SavedStickerScene,
   SavedVoxelBuild,
+  SessionCategory,
   SubjectId,
 } from './types';
 import {
   createDefaultFamilyState,
+  ensureTodayMission,
+  getChildTotalCorrect,
   getUnlockedCreativeTier,
   migrateFamilyState,
   todayKey,
 } from './data/defaultState';
+import { WheelSegment, evaluateUnlockedBadges } from './data/gamificationData';
 import {
   getSavedFirebaseConfig,
   initFirebaseFromConfig,
@@ -32,7 +37,10 @@ import {
 } from './services/firebaseSync';
 import { WelcomeScreen } from './components/WelcomeScreen';
 import { ChildDashboard } from './components/ChildDashboard';
-import { LearningQuiz } from './components/LearningQuiz';
+import { LearningQuiz, QuizAnswerResult } from './components/LearningQuiz';
+import { WritingStudio } from './components/WritingStudio';
+import { CompareBalanceGame } from './components/CompareBalanceGame';
+import { StoryLibrary } from './components/StoryLibrary';
 import { StickerStudio } from './components/StickerStudio';
 import { ColoringStudio } from './components/ColoringStudio';
 import { VoxelBuilder } from './components/VoxelBuilder';
@@ -43,13 +51,57 @@ import { ParentCorner } from './components/ParentCorner';
 type Screen =
   | { view: 'welcome' }
   | { view: 'dashboard'; childId: string }
-  | { view: 'quiz'; childId: string; subject: SubjectId }
+  | {
+      view: 'quiz';
+      childId: string;
+      subject: SubjectId;
+      specialSession?: 'mistake-review' | 'weekly-exam';
+    }
+  | { view: 'writing'; childId: string }
+  | { view: 'balance'; childId: string }
+  | { view: 'stories'; childId: string }
   | { view: 'sticker'; childId: string }
   | { view: 'coloring'; childId: string }
   | { view: 'voxel'; childId: string }
   | { view: 'cards'; childId: string }
   | { view: 'coop' }
   | { view: 'parent' };
+
+function updateMistakeNotebook(
+  existing: MistakeEntry[],
+  results: QuizAnswerResult[]
+): MistakeEntry[] {
+  const map = new Map<string, MistakeEntry>();
+  for (const item of existing) {
+    map.set(item.questionId, { ...item });
+  }
+
+  for (const r of results) {
+    const qid = r.question.id;
+    const prev = map.get(qid);
+    if (!r.isCorrect) {
+      map.set(qid, {
+        questionId: qid,
+        subject: r.question.subject,
+        question: r.question,
+        wrongCount: (prev?.wrongCount || 0) + 1,
+        consecutiveCorrect: 0,
+        lastMissedAt: Date.now(),
+      });
+    } else if (prev) {
+      const nextStreak = prev.consecutiveCorrect + 1;
+      if (nextStreak >= 2) {
+        map.delete(qid); // Mastered after 2 consecutive correct answers!
+      } else {
+        map.set(qid, { ...prev, consecutiveCorrect: nextStreak });
+      }
+    }
+  }
+
+  return Array.from(map.values())
+    .sort((a, b) => b.lastMissedAt - a.lastMissedAt)
+    .slice(0, 60);
+}
 
 export const App: React.FC = () => {
   const [familyState, setFamilyState] = useState<FamilyState>(() => {
@@ -84,17 +136,30 @@ export const App: React.FC = () => {
   const commitState = useCallback(
     (updater: (prev: FamilyState) => FamilyState) => {
       setFamilyState((prev) => {
-        const next: FamilyState = {
-          ...updater(prev),
+        const rawNext = updater(prev);
+        // Auto-refresh badges on every state commit
+        const nextWithBadges: FamilyState = {
+          ...rawNext,
+          children: rawNext.children.map((c) => ({
+            ...c,
+            dailyMission: ensureTodayMission(c.dailyMission),
+            badges: evaluateUnlockedBadges(
+              c,
+              rawNext.coopWins,
+              c.ageTrack === 'age6' ? rawNext.pkWinsGirl : rawNext.pkWinsBoy
+            ),
+          })),
           updatedAt: Date.now(),
         };
-        saveLocalFamilyState(next);
+        saveLocalFamilyState(nextWithBadges);
         if (cloudUser && !isApplyingRemoteRef.current) {
-          saveFamilyCloud(cloudUser.uid, next).catch(() => {
-            setCloudStatusMsg('⚠️ Chưa đồng bộ được lên mây (hãy kiểm tra lại Firestore Rules hoặc mạng).');
+          saveFamilyCloud(cloudUser.uid, nextWithBadges).catch(() => {
+            setCloudStatusMsg(
+              '⚠️ Chưa đồng bộ được lên mây (hãy kiểm tra lại Firestore Rules hoặc mạng).'
+            );
           });
         }
-        return next;
+        return nextWithBadges;
       });
     },
     [cloudUser]
@@ -128,7 +193,9 @@ export const App: React.FC = () => {
           cloudUnsubRef.current = null;
 
           if (!user) {
-            setCloudStatusMsg('Đã sẵn sàng cấu hình Firebase. Hãy bấm "Đăng nhập bằng Google" để đồng bộ.');
+            setCloudStatusMsg(
+              'Đã sẵn sàng cấu hình Firebase. Hãy bấm "Đăng nhập bằng Google" để đồng bộ.'
+            );
             return;
           }
 
@@ -168,7 +235,9 @@ export const App: React.FC = () => {
         });
       })
       .catch((err) => {
-        setCloudStatusMsg(`❌ Lỗi khởi tạo Firebase: ${err instanceof Error ? err.message : String(err)}`);
+        setCloudStatusMsg(
+          `❌ Lỗi khởi tạo Firebase: ${err instanceof Error ? err.message : String(err)}`
+        );
       });
 
     return () => {
@@ -206,9 +275,13 @@ export const App: React.FC = () => {
     const res = await signInWithGooglePopup();
     if (res.needsStandaloneBrowser) {
       setNeedsStandaloneBrowser(true);
-      setCloudStatusMsg('ℹ️ Cửa sổ đăng nhập Google bị chặn trong khung xem trước. Hãy mở ứng dụng trên tab trình duyệt riêng để đăng nhập.');
+      setCloudStatusMsg(
+        'ℹ️ Cửa sổ đăng nhập Google bị chặn trong khung xem trước. Hãy mở ứng dụng trên tab trình duyệt riêng để đăng nhập.'
+      );
     } else if (res.errorCode) {
-      setCloudStatusMsg(`⚠️ Không thể đăng nhập (${res.errorCode}). Hãy đảm bảo đã bật Google Sign-In và thêm tên miền vào Authorized domains trong Firebase Console.`);
+      setCloudStatusMsg(
+        `⚠️ Không thể đăng nhập (${res.errorCode}). Hãy đảm bảo đã bật Google Sign-In và thêm tên miền vào Authorized domains trong Firebase Console.`
+      );
     }
   };
 
@@ -227,35 +300,90 @@ export const App: React.FC = () => {
 
   const handleQuizComplete = (
     childId: string,
-    subject: SubjectId,
-    correct: number,
-    total: number,
-    earned: number
+    payload: {
+      subject: SubjectId;
+      specialSession?: 'mistake-review' | 'weekly-exam';
+      correct: number;
+      total: number;
+      earned: number;
+      maxCombo: number;
+      results: QuizAnswerResult[];
+      passedExam?: boolean;
+    }
   ) => {
     const today = todayKey();
     commitState((prev) => {
       const target = prev.children.find((c) => c.id === childId);
       const updatedChildren = prev.children.map((c) => {
         if (c.id !== childId) return c;
-        const st = c.subjectStats[subject];
+        const prevTotalCorrect = getChildTotalCorrect(c);
+        const st = c.subjectStats[payload.subject] || {
+          attempted: 0,
+          correct: 0,
+          lessonsCompleted: 0,
+        };
         const nextStreak =
           c.lastStudyDate === today ? c.streakDays : c.lastStudyDate ? c.streakDays + 1 : 1;
+
+        const mission = ensureTodayMission(c.dailyMission);
+        const nextSubjects = Array.from(
+          new Set([...mission.subjectsStudiedToday, payload.subject])
+        );
+
+        const foodEarned = Math.floor(payload.correct / 5);
+        const nextTotalCorrect = prevTotalCorrect + payload.correct;
+        const milestoneTickets =
+          Math.floor(nextTotalCorrect / 20) - Math.floor(prevTotalCorrect / 20);
+        const examTicket = payload.passedExam ? 1 : 0;
+
         return {
           ...c,
-          currency: c.currency + earned,
-          totalEarned: c.totalEarned + earned,
+          currency: c.currency + payload.earned,
+          totalEarned: c.totalEarned + payload.earned,
           streakDays: nextStreak,
           lastStudyDate: today,
+          spinTickets: c.spinTickets + Math.max(0, milestoneTickets) + examTicket,
+          pet: {
+            ...c.pet,
+            food: c.pet.food + foodEarned,
+          },
+          mistakes: updateMistakeNotebook(c.mistakes || [], payload.results),
+          dailyMission: {
+            ...mission,
+            questionsAnsweredToday: mission.questionsAnsweredToday + payload.total,
+            correctToday: mission.correctToday + payload.correct,
+            lessonsCompletedToday: mission.lessonsCompletedToday + 1,
+            maxComboToday: Math.max(mission.maxComboToday, payload.maxCombo),
+            subjectsStudiedToday: nextSubjects,
+          },
+          weeklyExamsPassed:
+            c.weeklyExamsPassed + (payload.passedExam ? 1 : 0),
+          lastExamResult:
+            payload.specialSession === 'weekly-exam'
+              ? {
+                  score: payload.correct,
+                  total: payload.total,
+                  passed: Boolean(payload.passedExam),
+                  date: today,
+                }
+              : c.lastExamResult,
           subjectStats: {
             ...c.subjectStats,
-            [subject]: {
-              attempted: st.attempted + total,
-              correct: st.correct + correct,
+            [payload.subject]: {
+              attempted: st.attempted + payload.total,
+              correct: st.correct + payload.correct,
               lessonsCompleted: st.lessonsCompleted + 1,
             },
           },
         };
       });
+
+      const logCategory: SessionCategory =
+        payload.specialSession === 'weekly-exam'
+          ? 'exam'
+          : payload.specialSession === 'mistake-review'
+          ? 'mistake-review'
+          : payload.subject;
 
       return {
         ...prev,
@@ -265,7 +393,115 @@ export const App: React.FC = () => {
             id: `sess-${Date.now()}`,
             childId,
             childName: target?.name || 'Bé',
-            subject,
+            subject: logCategory,
+            correct: payload.correct,
+            total: payload.total,
+            earned: payload.earned,
+            timestamp: Date.now(),
+          },
+          ...prev.sessions,
+        ].slice(0, 120),
+      };
+    });
+  };
+
+  const handleWritingComplete = (childId: string, glyphId: string, earned: number) => {
+    const today = todayKey();
+    commitState((prev) => {
+      const target = prev.children.find((c) => c.id === childId);
+      return {
+        ...prev,
+        children: prev.children.map((c) => {
+          if (c.id !== childId) return c;
+          const mission = ensureTodayMission(c.dailyMission);
+          const vn = c.subjectStats.vietnamese;
+          return {
+            ...c,
+            currency: c.currency + earned,
+            totalEarned: c.totalEarned + earned,
+            lastStudyDate: today,
+            writingDoneIds: Array.from(new Set([...(c.writingDoneIds || []), glyphId])),
+            subjectStats: {
+              ...c.subjectStats,
+              vietnamese: {
+                attempted: vn.attempted + 1,
+                correct: vn.correct + 1,
+                lessonsCompleted: vn.lessonsCompleted,
+              },
+            },
+            dailyMission: {
+              ...mission,
+              questionsAnsweredToday: mission.questionsAnsweredToday + 1,
+              correctToday: mission.correctToday + 1,
+              subjectsStudiedToday: Array.from(
+                new Set([...mission.subjectsStudiedToday, 'vietnamese' as SubjectId])
+              ),
+            },
+          };
+        }),
+        sessions: [
+          {
+            id: `write-${Date.now()}`,
+            childId,
+            childName: target?.name || 'Bé',
+            subject: 'writing' as const,
+            correct: 1,
+            total: 1,
+            earned,
+            timestamp: Date.now(),
+          },
+          ...prev.sessions,
+        ].slice(0, 120),
+      };
+    });
+  };
+
+  const handleBalanceComplete = (
+    childId: string,
+    correct: number,
+    total: number,
+    earned: number
+  ) => {
+    const today = todayKey();
+    commitState((prev) => {
+      const target = prev.children.find((c) => c.id === childId);
+      return {
+        ...prev,
+        children: prev.children.map((c) => {
+          if (c.id !== childId) return c;
+          const mission = ensureTodayMission(c.dailyMission);
+          const math = c.subjectStats.math;
+          return {
+            ...c,
+            currency: c.currency + earned,
+            totalEarned: c.totalEarned + earned,
+            lastStudyDate: today,
+            pet: { ...c.pet, food: c.pet.food + Math.floor(correct / 4) },
+            subjectStats: {
+              ...c.subjectStats,
+              math: {
+                attempted: math.attempted + total,
+                correct: math.correct + correct,
+                lessonsCompleted: math.lessonsCompleted + 1,
+              },
+            },
+            dailyMission: {
+              ...mission,
+              questionsAnsweredToday: mission.questionsAnsweredToday + total,
+              correctToday: mission.correctToday + correct,
+              lessonsCompletedToday: mission.lessonsCompletedToday + 1,
+              subjectsStudiedToday: Array.from(
+                new Set([...mission.subjectsStudiedToday, 'math' as SubjectId])
+              ),
+            },
+          };
+        }),
+        sessions: [
+          {
+            id: `bal-${Date.now()}`,
+            childId,
+            childName: target?.name || 'Bé',
+            subject: 'balance' as const,
             correct,
             total,
             earned,
@@ -273,6 +509,84 @@ export const App: React.FC = () => {
           },
           ...prev.sessions,
         ].slice(0, 120),
+      };
+    });
+  };
+
+  const handleFinishStory = (childId: string, storyId: string, earned: number) => {
+    updateChildById(childId, (c) => ({
+      ...c,
+      currency: c.currency + earned,
+      totalEarned: c.totalEarned + earned,
+      storiesReadIds: Array.from(new Set([...(c.storiesReadIds || []), storyId])),
+    }));
+  };
+
+  const handleClaimDailyChest = (childId: string) => {
+    updateChildById(childId, (c) => {
+      const m = ensureTodayMission(c.dailyMission);
+      if (m.chestClaimed) return c;
+      return {
+        ...c,
+        currency: c.currency + 15,
+        totalEarned: c.totalEarned + 15,
+        spinTickets: c.spinTickets + 1,
+        pet: { ...c.pet, food: c.pet.food + 3 },
+        dailyMission: { ...m, chestClaimed: true },
+      };
+    });
+  };
+
+  const handleFeedPet = (childId: string) => {
+    updateChildById(childId, (c) => {
+      if (c.pet.food <= 0) return c;
+      return {
+        ...c,
+        pet: {
+          ...c.pet,
+          food: c.pet.food - 1,
+          xp: c.pet.xp + 2,
+          lastFedAt: Date.now(),
+        },
+      };
+    });
+  };
+
+  const handleSpinWheelResult = (
+    childId: string,
+    seg: WheelSegment,
+    unlockedHatId?: string
+  ) => {
+    updateChildById(childId, (c) => {
+      const nextTickets = Math.max(0, c.spinTickets - 1);
+      if (seg.type === 'food') {
+        return {
+          ...c,
+          spinTickets: nextTickets,
+          pet: { ...c.pet, food: c.pet.food + seg.amount },
+        };
+      }
+      if (seg.type === 'hat') {
+        if (unlockedHatId) {
+          return {
+            ...c,
+            spinTickets: nextTickets,
+            unlockedHats: Array.from(new Set([...c.unlockedHats, unlockedHatId])),
+            equippedHatId: unlockedHatId,
+          };
+        }
+        return {
+          ...c,
+          spinTickets: nextTickets,
+          currency: c.currency + 20,
+          totalEarned: c.totalEarned + 20,
+        };
+      }
+      return {
+        ...c,
+        spinTickets: nextTickets,
+        currency: c.currency + seg.amount,
+        totalEarned: c.totalEarned + seg.amount,
       };
     });
   };
@@ -328,6 +642,42 @@ export const App: React.FC = () => {
     }));
   };
 
+  const handlePkVictory = (
+    winner: 'girl' | 'boy',
+    winnerBonus: number,
+    runnerUpBonus: number
+  ) => {
+    const today = todayKey();
+    commitState((prev) => ({
+      ...prev,
+      pkWinsGirl: prev.pkWinsGirl + (winner === 'girl' ? 1 : 0),
+      pkWinsBoy: prev.pkWinsBoy + (winner === 'boy' ? 1 : 0),
+      children: prev.children.map((c) => {
+        const isWin = (winner === 'girl' && c.ageTrack === 'age6') || (winner === 'boy' && c.ageTrack === 'grade3');
+        const bonus = isWin ? winnerBonus : runnerUpBonus;
+        return {
+          ...c,
+          currency: c.currency + bonus,
+          totalEarned: c.totalEarned + bonus,
+          lastStudyDate: today,
+        };
+      }),
+      sessions: [
+        {
+          id: `pk-${Date.now()}`,
+          childId: 'pk',
+          childName: prev.children.map((c) => c.name).join(' vs '),
+          subject: 'pk' as const,
+          correct: 5,
+          total: 5,
+          earned: winnerBonus,
+          timestamp: Date.now(),
+        },
+        ...prev.sessions,
+      ].slice(0, 120),
+    }));
+  };
+
   const eyeMinutesLeft = Math.max(
     1,
     Math.ceil((familyState.eyeTimerMinutes * 60 - studySeconds) / 60)
@@ -370,9 +720,11 @@ export const App: React.FC = () => {
           child={activeChild}
           rewards={familyState.rewards}
           redemptions={familyState.redemptions}
+          customQuestions={familyState.customQuestions}
           questionsPerLesson={familyState.questionsPerLesson}
           unlockCorrectStep={familyState.unlockCorrectStep}
           lockCreativeByLearning={familyState.lockCreativeByLearning}
+          weeklyExamPassPercent={familyState.weeklyExamPassPercent}
           soundEnabled={familyState.soundEnabled}
           eyeMinutesLeft={eyeMinutesLeft}
           onToggleSound={() =>
@@ -382,11 +734,49 @@ export const App: React.FC = () => {
           onStartSubject={(subject) =>
             setScreen({ view: 'quiz', childId: activeChild.id, subject })
           }
+          onStartMistakeReview={() =>
+            setScreen({
+              view: 'quiz',
+              childId: activeChild.id,
+              subject: 'math',
+              specialSession: 'mistake-review',
+            })
+          }
+          onStartWeeklyExam={() =>
+            setScreen({
+              view: 'quiz',
+              childId: activeChild.id,
+              subject: 'math',
+              specialSession: 'weekly-exam',
+            })
+          }
+          onOpenWriting={() => setScreen({ view: 'writing', childId: activeChild.id })}
+          onOpenBalance={() => setScreen({ view: 'balance', childId: activeChild.id })}
           onOpenStudio={(studio) =>
             setScreen({ view: studio, childId: activeChild.id })
           }
           onOpenCoop={() => setScreen({ view: 'coop' })}
           onRedeemReward={(r) => handleRedeemReward(activeChild, r)}
+          onClaimDailyChest={() => handleClaimDailyChest(activeChild.id)}
+          onFeedPet={() => handleFeedPet(activeChild.id)}
+          onSwitchPetSpecies={(speciesId, defaultName) =>
+            updateChildById(activeChild.id, (c) => ({
+              ...c,
+              pet: { ...c.pet, speciesId, name: defaultName },
+            }))
+          }
+          onSpinWheelResult={(seg, hatId) => handleSpinWheelResult(activeChild.id, seg, hatId)}
+          onEquipHat={(hatId) =>
+            updateChildById(activeChild.id, (c) => ({ ...c, equippedHatId: hatId }))
+          }
+          onBuyHat={(hatId, cost) =>
+            updateChildById(activeChild.id, (c) => ({
+              ...c,
+              currency: Math.max(0, c.currency - cost),
+              unlockedHats: Array.from(new Set([...c.unlockedHats, hatId])),
+              equippedHatId: hatId,
+            }))
+          }
         />
       )}
 
@@ -394,13 +784,50 @@ export const App: React.FC = () => {
         <LearningQuiz
           child={activeChild}
           subject={screen.subject}
+          specialSession={screen.specialSession}
+          customQuestions={familyState.customQuestions}
           questionCount={familyState.questionsPerLesson}
           unlockCorrectStep={familyState.unlockCorrectStep}
           lockCreativeByLearning={familyState.lockCreativeByLearning}
+          antiGuessingEnabled={familyState.antiGuessingEnabled}
+          weeklyExamPassPercent={familyState.weeklyExamPassPercent}
+          soundEnabled={familyState.soundEnabled}
+          onBack={() => setScreen({ view: 'dashboard', childId: activeChild.id })}
+          onComplete={(payload) => handleQuizComplete(activeChild.id, payload)}
+        />
+      )}
+
+      {screen.view === 'writing' && activeChild && (
+        <WritingStudio
+          child={activeChild}
+          soundEnabled={familyState.soundEnabled}
+          onBack={() => setScreen({ view: 'dashboard', childId: activeChild.id })}
+          onCompleteGlyph={(glyphId, earned) =>
+            handleWritingComplete(activeChild.id, glyphId, earned)
+          }
+        />
+      )}
+
+      {screen.view === 'balance' && activeChild && (
+        <CompareBalanceGame
+          child={activeChild}
           soundEnabled={familyState.soundEnabled}
           onBack={() => setScreen({ view: 'dashboard', childId: activeChild.id })}
           onComplete={(correct, total, earned) =>
-            handleQuizComplete(activeChild.id, screen.subject, correct, total, earned)
+            handleBalanceComplete(activeChild.id, correct, total, earned)
+          }
+        />
+      )}
+
+      {screen.view === 'stories' && activeChild && (
+        <StoryLibrary
+          child={activeChild}
+          unlockedTier={activeUnlockedTier}
+          unlockCorrectStep={familyState.unlockCorrectStep}
+          soundEnabled={familyState.soundEnabled}
+          onBack={() => setScreen({ view: 'dashboard', childId: activeChild.id })}
+          onFinishStory={(storyId, earned) =>
+            handleFinishStory(activeChild.id, storyId, earned)
           }
         />
       )}
@@ -501,9 +928,12 @@ export const App: React.FC = () => {
       {screen.view === 'coop' && (
         <SiblingCoop
           childrenProfiles={familyState.children}
+          customQuestions={familyState.customQuestions}
+          antiGuessingEnabled={familyState.antiGuessingEnabled}
           soundEnabled={familyState.soundEnabled}
           onBack={() => setScreen({ view: 'welcome' })}
           onVictory={handleCoopVictory}
+          onPkVictory={handlePkVictory}
         />
       )}
 
@@ -519,6 +949,14 @@ export const App: React.FC = () => {
           onSaveFirebaseConfig={handleSaveFirebaseConfig}
           onGoogleSignIn={handleGoogleSignIn}
           onGoogleSignOut={handleGoogleSignOut}
+          onStartWeeklyExamForChild={(childId) =>
+            setScreen({
+              view: 'quiz',
+              childId,
+              subject: 'math',
+              specialSession: 'weekly-exam',
+            })
+          }
         />
       )}
 

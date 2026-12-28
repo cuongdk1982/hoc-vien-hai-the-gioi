@@ -296,7 +296,7 @@ export async function saveFamilyCloud(userId: string, state: FamilyState): Promi
 }
 
 function sanitizeForFirestore(state: FamilyState): FamilyState {
-  return {
+  const clean: FamilyState = {
     ownerId: state.ownerId || '',
     parentPin: String(state.parentPin || '1234').slice(0, 4).padEnd(4, '0'),
     eyeTimerMinutes: Math.max(5, Math.min(60, Math.round(state.eyeTimerMinutes || 20))),
@@ -304,13 +304,20 @@ function sanitizeForFirestore(state: FamilyState): FamilyState {
     questionsPerLesson: Math.max(5, Math.min(30, Math.round(state.questionsPerLesson || 20))),
     unlockCorrectStep: Math.max(5, Math.min(50, Math.round(state.unlockCorrectStep || 20))),
     lockCreativeByLearning: state.lockCreativeByLearning !== false,
+    antiGuessingEnabled: state.antiGuessingEnabled !== false,
+    weeklyExamPassPercent: Math.max(50, Math.min(95, Math.round(state.weeklyExamPassPercent || 70))),
+    customQuestions: (state.customQuestions || []).slice(0, 200),
     children: state.children.slice(0, 6),
     rewards: state.rewards.slice(0, 50),
     redemptions: state.redemptions.slice(0, 100),
     sessions: state.sessions.slice(0, 200),
     coopWins: Math.max(0, Math.round(state.coopWins || 0)),
+    pkWinsGirl: Math.max(0, Math.round(state.pkWinsGirl || 0)),
+    pkWinsBoy: Math.max(0, Math.round(state.pkWinsBoy || 0)),
     updatedAt: Math.round(state.updatedAt || Date.now()),
   };
+  // Strip any undefined optional fields (Firestore rejects undefined values)
+  return JSON.parse(JSON.stringify(clean)) as FamilyState;
 }
 
 export function loadLocalFamilyState(): FamilyState | null {

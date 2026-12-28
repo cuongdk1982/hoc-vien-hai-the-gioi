@@ -1,4 +1,4 @@
-import { ChildProfile, FamilyState, SubjectId } from '../types';
+import { ChildProfile, DailyMissionState, FamilyState, PetState, SubjectId } from '../types';
 import princessAvatar from '../assets/princess_avatar.jpg';
 import heroAvatar from '../assets/hero_avatar.jpg';
 
@@ -19,11 +19,6 @@ export function getChildTotalCorrect(child: ChildProfile): number {
 
 /**
  * Computes which Creative Milestone Tier (0..4) a child has unlocked based on total correct answers.
- * Tier 0: Locked (0 .. step-1 correct answers)
- * Tier 1: Unlocked basic creative studios (1 * step correct answers, e.g. 20)
- * Tier 2: Unlocked rare creative packs (2 * step, e.g. 40)
- * Tier 3: Unlocked super creative packs (3 * step, e.g. 60)
- * Tier 4: Unlocked legendary creative packs (4 * step, e.g. 80)
  */
 export function getUnlockedCreativeTier(
   child: ChildProfile,
@@ -49,6 +44,51 @@ export function todayKey(): string {
   return `${y}-${m}-${day}`;
 }
 
+export function createEmptyDailyMission(dateStr = todayKey()): DailyMissionState {
+  return {
+    dateKey: dateStr,
+    questionsAnsweredToday: 0,
+    correctToday: 0,
+    lessonsCompletedToday: 0,
+    maxComboToday: 0,
+    subjectsStudiedToday: [],
+    chestClaimed: false,
+  };
+}
+
+export function ensureTodayMission(mission?: DailyMissionState): DailyMissionState {
+  const today = todayKey();
+  if (!mission || mission.dateKey !== today) {
+    return createEmptyDailyMission(today);
+  }
+  return {
+    ...createEmptyDailyMission(today),
+    ...mission,
+    subjectsStudiedToday: Array.isArray(mission.subjectsStudiedToday)
+      ? mission.subjectsStudiedToday
+      : [],
+  };
+}
+
+function defaultPetForTheme(theme: 'princess' | 'space'): PetState {
+  if (theme === 'space') {
+    return {
+      speciesId: 'space-dragon',
+      name: 'Rồng Sao Băng',
+      xp: 0,
+      food: 2,
+      lastFedAt: 0,
+    };
+  }
+  return {
+    speciesId: 'unicorn',
+    name: 'Kỳ Lân Bông',
+    xp: 0,
+    food: 2,
+    lastFedAt: 0,
+  };
+}
+
 function emptyStats(): Record<
   SubjectId,
   { attempted: number; correct: number; lessonsCompleted: number }
@@ -58,6 +98,7 @@ function emptyStats(): Record<
     vietnamese: { attempted: 0, correct: 0, lessonsCompleted: 0 },
     english: { attempted: 0, correct: 0, lessonsCompleted: 0 },
     logic: { attempted: 0, correct: 0, lessonsCompleted: 0 },
+    lifeskills: { attempted: 0, correct: 0, lessonsCompleted: 0 },
   };
 }
 
@@ -69,7 +110,12 @@ export function createDefaultFamilyState(): FamilyState {
     questionsPerLesson: 20,
     unlockCorrectStep: 20,
     lockCreativeByLearning: true,
+    antiGuessingEnabled: true,
+    weeklyExamPassPercent: 70,
+    customQuestions: [],
     coopWins: 0,
+    pkWinsGirl: 0,
+    pkWinsBoy: 0,
     updatedAt: Date.now(),
     children: [
       {
@@ -95,6 +141,16 @@ export function createDefaultFamilyState(): FamilyState {
         unlockedBlocks: [],
         voxelBuilds: [],
         collectedCards: [],
+        mistakes: [],
+        dailyMission: createEmptyDailyMission(),
+        spinTickets: 1,
+        unlockedHats: ['crown-mini'],
+        equippedHatId: '',
+        pet: defaultPetForTheme('princess'),
+        badges: [],
+        writingDoneIds: [],
+        storiesReadIds: [],
+        weeklyExamsPassed: 0,
       },
       {
         id: 'boy-9',
@@ -119,6 +175,16 @@ export function createDefaultFamilyState(): FamilyState {
         unlockedBlocks: ['grass', 'dirt', 'stone', 'wood', 'leaves', 'brick', 'glass', 'water'],
         voxelBuilds: [],
         collectedCards: ['earth', 'hero-bolt'],
+        mistakes: [],
+        dailyMission: createEmptyDailyMission(),
+        spinTickets: 1,
+        unlockedHats: ['astro-helmet'],
+        equippedHatId: '',
+        pet: defaultPetForTheme('space'),
+        badges: [],
+        writingDoneIds: [],
+        storiesReadIds: [],
+        weeklyExamsPassed: 0,
       },
     ],
     rewards: [
@@ -175,17 +241,35 @@ export function migrateFamilyState(saved: Partial<FamilyState>): FamilyState {
         : 20,
     lockCreativeByLearning:
       typeof saved.lockCreativeByLearning === 'boolean' ? saved.lockCreativeByLearning : true,
+    antiGuessingEnabled:
+      typeof saved.antiGuessingEnabled === 'boolean' ? saved.antiGuessingEnabled : true,
+    weeklyExamPassPercent:
+      typeof saved.weeklyExamPassPercent === 'number' && saved.weeklyExamPassPercent >= 50
+        ? Math.min(95, Math.round(saved.weeklyExamPassPercent))
+        : 70,
+    customQuestions: Array.isArray(saved.customQuestions) ? saved.customQuestions : [],
     children: (saved.children && saved.children.length > 0 ? saved.children : defaults.children).map(
       (c, idx) => {
         const fallback = defaults.children[idx] || defaults.children[0];
+        const theme = c.theme || fallback.theme;
         return {
           ...fallback,
           ...c,
-          avatarUrl: resolveAvatarUrl(c.id, c.theme, c.avatarUrl),
+          avatarUrl: resolveAvatarUrl(c.id, theme, c.avatarUrl),
           subjectStats: {
             ...emptyStats(),
             ...(c.subjectStats || {}),
           },
+          mistakes: Array.isArray(c.mistakes) ? c.mistakes : [],
+          dailyMission: ensureTodayMission(c.dailyMission),
+          spinTickets: typeof c.spinTickets === 'number' ? Math.max(0, c.spinTickets) : 1,
+          unlockedHats: Array.isArray(c.unlockedHats) ? c.unlockedHats : fallback.unlockedHats,
+          equippedHatId: typeof c.equippedHatId === 'string' ? c.equippedHatId : '',
+          pet: c.pet && c.pet.speciesId ? { ...defaultPetForTheme(theme), ...c.pet } : defaultPetForTheme(theme),
+          badges: Array.isArray(c.badges) ? c.badges : [],
+          writingDoneIds: Array.isArray(c.writingDoneIds) ? c.writingDoneIds : [],
+          storiesReadIds: Array.isArray(c.storiesReadIds) ? c.storiesReadIds : [],
+          weeklyExamsPassed: typeof c.weeklyExamsPassed === 'number' ? c.weeklyExamsPassed : 0,
         };
       }
     ),
@@ -193,9 +277,13 @@ export function migrateFamilyState(saved: Partial<FamilyState>): FamilyState {
     redemptions: Array.isArray(saved.redemptions) ? saved.redemptions : [],
     sessions: Array.isArray(saved.sessions) ? saved.sessions : [],
     coopWins: typeof saved.coopWins === 'number' ? saved.coopWins : 0,
+    pkWinsGirl: typeof saved.pkWinsGirl === 'number' ? saved.pkWinsGirl : 0,
+    pkWinsBoy: typeof saved.pkWinsBoy === 'number' ? saved.pkWinsBoy : 0,
     updatedAt: typeof saved.updatedAt === 'number' ? saved.updatedAt : Date.now(),
   };
 }
+
+export const ALL_SUBJECTS: SubjectId[] = ['math', 'vietnamese', 'english', 'logic', 'lifeskills'];
 
 export const SUBJECT_META: Record<
   SubjectId,
@@ -224,10 +312,17 @@ export const SUBJECT_META: Record<
   },
   logic: {
     name: 'Tư Duy & Khám Phá',
-    shortDescGirl: 'Quy luật hình, tìm vật khác loại, đố vui thiên nhiên & kỹ năng sống',
+    shortDescGirl: 'Quy luật hình, tìm vật khác loại, đố vui thiên nhiên & quan sát',
     shortDescBoy: 'Dãy số thông minh, toán tư duy, Hệ Mặt Trời & khoa học tự nhiên',
     emoji: '🧠',
     accentColor: '#10b981',
+  },
+  lifeskills: {
+    name: 'Kỹ Năng Sống',
+    shortDescGirl: 'Lễ phép, vệ sinh cá nhân, an toàn giao thông & bảo vệ bản thân',
+    shortDescBoy: 'Ứng xử thông minh, an toàn mạng, phòng cháy, bảo vệ môi trường & tự lập',
+    emoji: '🛡️',
+    accentColor: '#14b8a6',
   },
 };
 

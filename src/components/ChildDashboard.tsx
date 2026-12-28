@@ -2,62 +2,104 @@ import React, { useState } from 'react';
 import {
   Blocks,
   BookOpen,
+  Brain,
   Clock,
   Gift,
   Lock,
   Palette,
+  PenTool,
+  Scale,
   Sparkles,
   Sticker,
   Swords,
+  Trophy,
   Unlock,
   Users,
   Volume2,
   VolumeX,
   Zap,
 } from 'lucide-react';
-import { ChildProfile, FamilyReward, RewardRedemption, SubjectId } from '../types';
 import {
+  ChildProfile,
+  CustomQuestionItem,
+  FamilyReward,
+  RewardRedemption,
+  SubjectId,
+} from '../types';
+import {
+  ALL_SUBJECTS,
   SUBJECT_META,
   getChildTotalCorrect,
   getRequiredCorrectForTier,
   getUnlockedCreativeTier,
 } from '../data/defaultState';
+import {
+  AVATAR_HATS,
+  WheelSegment,
+  evaluateDailyMissions,
+  getPetStage,
+} from '../data/gamificationData';
 import { getGirlBankCount } from '../data/questionsGirl';
 import { getBoyBankCount } from '../data/questionsBoy';
+import { RewardHubModal } from './RewardHubModal';
 import { playClick, playFanfare } from '../utils/sound';
 
 interface ChildDashboardProps {
   child: ChildProfile;
   rewards: FamilyReward[];
   redemptions: RewardRedemption[];
+  customQuestions: CustomQuestionItem[];
   questionsPerLesson: number;
   unlockCorrectStep: number;
   lockCreativeByLearning: boolean;
+  weeklyExamPassPercent: number;
   soundEnabled: boolean;
   eyeMinutesLeft: number;
   onToggleSound: () => void;
   onSwitchChild: () => void;
   onStartSubject: (subject: SubjectId) => void;
-  onOpenStudio: (studio: 'sticker' | 'coloring' | 'voxel' | 'cards') => void;
+  onStartMistakeReview: () => void;
+  onStartWeeklyExam: () => void;
+  onOpenWriting: () => void;
+  onOpenBalance: () => void;
+  onOpenStudio: (studio: 'sticker' | 'coloring' | 'voxel' | 'cards' | 'stories') => void;
   onOpenCoop: () => void;
   onRedeemReward: (reward: FamilyReward) => void;
+  onClaimDailyChest: () => void;
+  onFeedPet: () => void;
+  onSwitchPetSpecies: (speciesId: string, defaultName: string) => void;
+  onSpinWheelResult: (seg: WheelSegment, unlockedHatId?: string) => void;
+  onEquipHat: (hatId: string) => void;
+  onBuyHat: (hatId: string, cost: number) => void;
 }
 
 export const ChildDashboard: React.FC<ChildDashboardProps> = ({
   child,
   rewards,
   redemptions,
+  customQuestions,
   questionsPerLesson,
   unlockCorrectStep,
   lockCreativeByLearning,
+  weeklyExamPassPercent,
   soundEnabled,
   eyeMinutesLeft,
   onToggleSound,
   onSwitchChild,
   onStartSubject,
+  onStartMistakeReview,
+  onStartWeeklyExam,
+  onOpenWriting,
+  onOpenBalance,
   onOpenStudio,
   onOpenCoop,
   onRedeemReward,
+  onClaimDailyChest,
+  onFeedPet,
+  onSwitchPetSpecies,
+  onSpinWheelResult,
+  onEquipHat,
+  onBuyHat,
 }) => {
   const isSpace = child.theme === 'space';
   const currencyEmoji = isSpace ? '💎' : '⭐';
@@ -66,8 +108,10 @@ export const ChildDashboard: React.FC<ChildDashboardProps> = ({
   const [showShop, setShowShop] = useState(false);
   const [shopMsg, setShopMsg] = useState('');
   const [lockedModalStudio, setLockedModalStudio] = useState<string | null>(null);
+  const [hubModalTab, setHubModalTab] = useState<'missions' | 'pet' | 'wheel' | 'badges' | null>(
+    null
+  );
 
-  const subjects: SubjectId[] = ['math', 'vietnamese', 'english', 'logic'];
   const totalCorrect = getChildTotalCorrect(child);
   const unlockedTier = getUnlockedCreativeTier(child, unlockCorrectStep, lockCreativeByLearning);
   const isCreativeLocked = lockCreativeByLearning && unlockedTier < 1;
@@ -77,10 +121,15 @@ export const ChildDashboard: React.FC<ChildDashboardProps> = ({
   const remainingForUnlock = Math.max(0, firstUnlockTarget - totalCorrect);
   const remainingForNextTier = Math.max(0, nextTierTarget - totalCorrect);
 
+  const missionEval = evaluateDailyMissions(child.dailyMission);
+  const petInfo = getPetStage(child.pet.speciesId, child.pet.xp);
+  const equippedHat = AVATAR_HATS.find((h) => h.id === child.equippedHatId);
+  const mistakeCount = (child.mistakes || []).length;
+
   const myRedemptions = redemptions.filter((r) => r.childId === child.id).slice(0, 6);
 
   const handleStudioClick = (
-    studio: 'sticker' | 'coloring' | 'voxel' | 'cards',
+    studio: 'sticker' | 'coloring' | 'voxel' | 'cards' | 'stories',
     studioName: string
   ) => {
     playClick(soundEnabled);
@@ -104,14 +153,21 @@ export const ChildDashboard: React.FC<ChildDashboardProps> = ({
   };
 
   const tierLabels = isSpace
-    ? ['Mở Xưởng & Kho Thẻ', 'Gói Vàng & Sao Hỏa', 'Kim Cương & Robot', 'Huyền Thoại Vũ Trụ']
-    : ['Mở Sticker & Tô Màu', 'Kỳ Lân & Bánh Kem', 'Tiên Cá & Cung Băng', 'Kho Báu Hoàng Gia'];
+    ? ['Mở Xưởng, Thẻ & Truyện', 'Gói Vàng & Sao Hỏa', 'Kim Cương & Robot', 'Huyền Thoại Vũ Trụ']
+    : ['Mở Sticker, Tô Màu & Truyện', 'Kỳ Lân & Bánh Kem', 'Tiên Cá & Cung Băng', 'Kho Báu Hoàng Gia'];
 
   return (
     <div className={`dashboard-shell ${isSpace ? 'theme-space' : 'theme-princess'}`}>
       <header className="dash-topbar">
         <div className="dash-user-chip">
-          <img src={child.avatarUrl} alt={child.name} className="dash-avatar" />
+          <div className="dash-avatar-wrap">
+            <img src={child.avatarUrl} alt={child.name} className="dash-avatar" />
+            {equippedHat && (
+              <span className="avatar-hat-badge" title={equippedHat.name}>
+                {equippedHat.emoji}
+              </span>
+            )}
+          </div>
           <div>
             <div className="dash-greeting">
               {(() => {
@@ -121,7 +177,9 @@ export const ChildDashboard: React.FC<ChildDashboardProps> = ({
                   : `${prefix} ${child.name}`;
               })()}
             </div>
-            <div className="dash-sublabel">{child.ageLabel}</div>
+            <div className="dash-sublabel">
+              {child.ageLabel} • 🔥 {child.streakDays} ngày
+            </div>
           </div>
         </div>
 
@@ -177,7 +235,65 @@ export const ChildDashboard: React.FC<ChildDashboardProps> = ({
       </header>
 
       <main className="dash-main">
-        {/* Step 1 Highlight: Learning Subjects FIRST */}
+        {/* Compact Daily Mission + Virtual Pet + Lucky Wheel Strip */}
+        <section className="daily-companion-strip">
+          <button
+            id="btn-open-missions"
+            className={`companion-pill-card ${missionEval.allDone && !child.dailyMission.chestClaimed ? 'pulse-ready' : ''}`}
+            onClick={() => {
+              playClick(soundEnabled);
+              setHubModalTab('missions');
+            }}
+          >
+            <span className="companion-icon">🎯</span>
+            <div className="companion-text">
+              <strong>Nhiệm vụ hôm nay ({missionEval.completedCount}/3)</strong>
+              <small>
+                {child.dailyMission.chestClaimed
+                  ? '✅ Đã mở Rương Vàng hôm nay!'
+                  : missionEval.allDone
+                  ? '🎁 Bấm mở Rương Vàng (+15⭐ +1🎟️)!'
+                  : `Đúng ${child.dailyMission.correctToday}/10 câu hôm nay`}
+              </small>
+            </div>
+          </button>
+
+          <button
+            id="btn-open-pet"
+            className="companion-pill-card"
+            onClick={() => {
+              playClick(soundEnabled);
+              setHubModalTab('pet');
+            }}
+          >
+            <span className="companion-icon">{petInfo.current.emoji}</span>
+            <div className="companion-text">
+              <strong>{child.pet.name}</strong>
+              <small>
+                {petInfo.current.stageName} • 🍎 {child.pet.food} thức ăn
+              </small>
+            </div>
+          </button>
+
+          <button
+            id="btn-open-wheel"
+            className={`companion-pill-card ${child.spinTickets > 0 ? 'pulse-ready' : ''}`}
+            onClick={() => {
+              playClick(soundEnabled);
+              setHubModalTab('wheel');
+            }}
+          >
+            <span className="companion-icon">🎡</span>
+            <div className="companion-text">
+              <strong>Vòng Quay &amp; Tủ Mũ</strong>
+              <small>
+                🎟️ {child.spinTickets} vé quay • 🏅 {child.badges.length} huy hiệu
+              </small>
+            </div>
+          </button>
+        </section>
+
+        {/* Step 1 Highlight: Learning Subjects FIRST (5 Subjects + Special Practice Tools) */}
         <section id="section-subjects" className="dash-section">
           <div className="section-heading-row">
             <h1>
@@ -187,20 +303,26 @@ export const ChildDashboard: React.FC<ChildDashboardProps> = ({
             </h1>
             <p className="section-subtitle">
               {isCreativeLocked
-                ? `Trả lời đúng ${remainingForUnlock} câu nữa để mở khóa Góc Sáng Tạo siêu vui nhé!`
+                ? `Trả lời đúng ${remainingForUnlock} câu nữa để mở khóa Góc Sáng Tạo & Thư Viện Truyện nhé! (Trong mỗi môn có 4 kiểu chơi siêu vui!)`
                 : unlockedTier < 4
                 ? `Đang ở Chặng ${unlockedTier}/4 — trả lời đúng thêm ${remainingForNextTier} câu để mở khóa Chặng ${nextTier}!`
-                : '🏆 Tuyệt vời! Con đã mở khóa trọn bộ 4 chặng Góc Sáng Tạo!'}
+                : '🏆 Tuyệt vời! Con đã mở khóa trọn bộ 4 chặng Góc Sáng Tạo & Thư Viện Truyện!'}
             </p>
           </div>
 
           <div className="subjects-grid">
-            {subjects.map((sub) => {
+            {ALL_SUBJECTS.map((sub) => {
               const meta = SUBJECT_META[sub];
-              const st = child.subjectStats[sub];
+              const st = child.subjectStats[sub] || {
+                attempted: 0,
+                correct: 0,
+                lessonsCompleted: 0,
+              };
               const acc = st.attempted > 0 ? Math.round((st.correct / st.attempted) * 100) : null;
               const bankCount =
-                child.ageTrack === 'age6' ? getGirlBankCount(sub) : getBoyBankCount(sub);
+                child.ageTrack === 'age6'
+                  ? getGirlBankCount(sub, customQuestions)
+                  : getBoyBankCount(sub, customQuestions);
               const examLabel =
                 sub === 'math'
                   ? 'VioEdu'
@@ -208,7 +330,9 @@ export const ChildDashboard: React.FC<ChildDashboardProps> = ({
                   ? 'Trạng Nguyên'
                   : sub === 'english'
                   ? 'IOE'
-                  : 'VioEdu & Khám phá';
+                  : sub === 'logic'
+                  ? 'VioEdu & Khám phá'
+                  : 'An toàn & Ứng xử';
               return (
                 <button
                   key={sub}
@@ -244,6 +368,89 @@ export const ChildDashboard: React.FC<ChildDashboardProps> = ({
               );
             })}
           </div>
+
+          {/* Special Practice Row: Mistake Notebook, Weekly Exam, Writing Ô Ly & Balance Scale */}
+          <div className="practice-tools-grid">
+            <button
+              id="btn-mistake-notebook"
+              className={`practice-card ${mistakeCount > 0 ? 'has-mistakes' : ''}`}
+              onClick={() => {
+                playClick(soundEnabled);
+                onStartMistakeReview();
+              }}
+            >
+              <div className="practice-icon">
+                <Brain size={24} />
+              </div>
+              <div className="practice-body">
+                <strong>
+                  🧠 Sổ Tay Câu Hay Sai {mistakeCount > 0 ? `(${mistakeCount} câu)` : '(Sạch bóng!)'}
+                </strong>
+                <small>
+                  {mistakeCount > 0
+                    ? 'Ôn lại nhận x2 thưởng! Làm đúng 2 lần liên tiếp để xóa lỗi.'
+                    : 'Tuyệt vời! Con chưa có câu sai nào cần ôn lại.'}
+                </small>
+              </div>
+            </button>
+
+            <button
+              id="btn-weekly-exam"
+              className="practice-card exam-accent"
+              onClick={() => {
+                playClick(soundEnabled);
+                onStartWeeklyExam();
+              }}
+            >
+              <div className="practice-icon">
+                <Trophy size={24} />
+              </div>
+              <div className="practice-body">
+                <strong>🏆 Kiểm Tra Cuối Tuần (15 câu)</strong>
+                <small>
+                  Đạt ≥ {weeklyExamPassPercent}% nhận +20 {currencyEmoji} &amp; +1 🎟️ Vé Quay! (Đã vượt {child.weeklyExamsPassed} lần)
+                </small>
+              </div>
+            </button>
+
+            <button
+              id="btn-writing-studio"
+              className="practice-card writing-accent"
+              onClick={() => {
+                playClick(soundEnabled);
+                onOpenWriting();
+              }}
+            >
+              <div className="practice-icon">
+                <PenTool size={24} />
+              </div>
+              <div className="practice-body">
+                <strong>✍️ Tập Viết Vở 4 Ô Ly Chuẩn</strong>
+                <small>
+                  Luyện viết 29 chữ cái &amp; số 0–9 có nét đứt hướng dẫn ({(child.writingDoneIds || []).length}/39 chữ).
+                </small>
+              </div>
+            </button>
+
+            {child.ageTrack === 'age6' && (
+              <button
+                id="btn-balance-game"
+                className="practice-card balance-accent"
+                onClick={() => {
+                  playClick(soundEnabled);
+                  onOpenBalance();
+                }}
+              >
+                <div className="practice-icon">
+                  <Scale size={24} />
+                </div>
+                <div className="practice-body">
+                  <strong>⚖️ Cân Thăng Bằng &amp; So Sánh</strong>
+                  <small>Nhiều–ít, Cao–thấp, To–nhỏ, Dài–ngắn, Nặng–nhẹ trực quan cho bé 6 tuổi!</small>
+                </div>
+              </button>
+            )}
+          </div>
         </section>
 
         {/* Candy-Crush Style Unlock Milestone Roadmap */}
@@ -251,9 +458,9 @@ export const ChildDashboard: React.FC<ChildDashboardProps> = ({
           <section className="milestone-roadmap-card">
             <div className="roadmap-header">
               <div>
-                <h2>🗺️ Hành Trình Mở Khóa Góc Sáng Tạo</h2>
+                <h2>🗺️ Hành Trình Mở Khóa Góc Sáng Tạo &amp; Thư Viện Truyện</h2>
                 <p>
-                  Trả lời đúng mỗi <strong>{unlockCorrectStep} câu</strong> để mở khóa thêm thật nhiều Sticker, Tranh tô màu, Khối xây dựng và Thẻ bài mới!
+                  Trả lời đúng mỗi <strong>{unlockCorrectStep} câu</strong> để mở khóa thêm Sticker, Tranh tô màu, Khối xây dựng, Thẻ bài và Truyện kể có giọng đọc!
                 </p>
               </div>
               <div className="roadmap-counter">
@@ -294,13 +501,13 @@ export const ChildDashboard: React.FC<ChildDashboardProps> = ({
           </section>
         )}
 
-        {/* Creative Studios Section (Locked until Tier 1 reached when lockCreativeByLearning=true) */}
+        {/* Creative Studios & Story Library (Locked until Tier 1 reached when lockCreativeByLearning=true) */}
         <section className="dash-section">
           <div className="section-heading-row">
             <h2>
               {isSpace
-                ? '🎮 Góc Sáng Tạo & Bộ Sưu Tập Vũ Trụ'
-                : '✨ Góc Sáng Tạo Của Công Chúa'}
+                ? '🎮 Góc Sáng Tạo, Truyện Khoa Học & Đấu Trường'
+                : '✨ Góc Sáng Tạo, Cổ Tích & Đấu Trường'}
             </h2>
           </div>
 
@@ -349,7 +556,7 @@ export const ChildDashboard: React.FC<ChildDashboardProps> = ({
                   <div className="studio-feature-body">
                     <h3>Góc Tô Màu Phép Thuật</h3>
                     <p>
-                      10 bức tranh tuyệt đẹp (Công chúa, Tiên cá, Bánh kem, Cỗ xe bí ngô…) &amp; 20 màu vẽ ({child.coloringWorks.length} tác phẩm).
+                      10 bức tranh tuyệt đẹp &amp; 20 màu vẽ ({child.coloringWorks.length} tác phẩm).
                     </p>
                   </div>
                   <span className="studio-cta">
@@ -377,7 +584,7 @@ export const ChildDashboard: React.FC<ChildDashboardProps> = ({
                   <div className="studio-feature-body">
                     <h3>Xưởng Xây Khối Vũ Trụ</h3>
                     <p>
-                      24 loại khối Minecraft, 6 thế giới &amp; 6 mẫu công trình (Tên lửa, Pháo đài, Robot, Trạm ISS — {child.voxelBuilds.length} đã lưu).
+                      24 loại khối Minecraft, 6 thế giới &amp; 6 mẫu công trình ({child.voxelBuilds.length} đã lưu).
                     </p>
                   </div>
                   <span className="studio-cta">
@@ -403,7 +610,7 @@ export const ChildDashboard: React.FC<ChildDashboardProps> = ({
                   <div className="studio-feature-body">
                     <h3>Bộ Sưu Tập Siêu Nhân &amp; Hành Tinh</h3>
                     <p>
-                      24 thẻ bài Huyền Thoại (đủ 8 hành tinh, Hố Đen, James Webb &amp; Siêu Nhân — đã có {child.collectedCards.length}/24).
+                      24 thẻ bài Huyền Thoại (đã sưu tầm {child.collectedCards.length}/24 thẻ).
                     </p>
                   </div>
                   <span className="studio-cta">
@@ -414,6 +621,38 @@ export const ChildDashboard: React.FC<ChildDashboardProps> = ({
                 </button>
               </>
             )}
+
+            {/* Narrated Story Library Card */}
+            <button
+              id="btn-studio-stories"
+              className={`studio-feature-card card-accent-story ${isCreativeLocked ? 'studio-locked' : ''}`}
+              onClick={() =>
+                handleStudioClick(
+                  'stories',
+                  isSpace ? 'Thư Viện Khoa Học & Vũ Trụ' : 'Thư Viện Cổ Tích Có Giọng Đọc'
+                )
+              }
+            >
+              {isCreativeLocked && (
+                <div className="studio-lock-chip">
+                  <Lock size={14} /> Cần {remainingForUnlock} câu đúng nữa
+                </div>
+              )}
+              <div className="studio-feature-icon">
+                {isCreativeLocked ? <Lock size={32} /> : <BookOpen size={34} />}
+              </div>
+              <div className="studio-feature-body">
+                <h3>{isSpace ? 'Thư Viện Khoa Học & Vũ Trụ' : 'Thư Viện Truyện Cổ Tích'}</h3>
+                <p>
+                  10 câu chuyện sinh động có giọng đọc tiếng Việt từng trang (đã đọc {(child.storiesReadIds || []).length}/10).
+                </p>
+              </div>
+              <span className="studio-cta">
+                {isCreativeLocked
+                  ? `🔒 Đúng ${totalCorrect}/${firstUnlockTarget} câu để mở`
+                  : `Đọc & Nghe Truyện (Chặng ${unlockedTier}/4) →`}
+              </span>
+            </button>
 
             <button
               id="btn-dash-coop"
@@ -427,14 +666,30 @@ export const ChildDashboard: React.FC<ChildDashboardProps> = ({
                 <Swords size={34} />
               </div>
               <div className="studio-feature-body">
-                <h3>Anh Em Hợp Sức</h3>
-                <p>Cùng trả lời câu hỏi đánh bại Quái Vật Lười Biếng để nhận thưởng ⭐/💎 chung!</p>
+                <h3>Đấu Trường 2 Anh Em</h3>
+                <p>Hợp sức Đánh Boss, Kéo Co 1v1 Công Bằng &amp; Đua Tên Lửa trên cùng 1 máy!</p>
               </div>
-              <span className="studio-cta">Chơi 2 Người →</span>
+              <span className="studio-cta">Vào Đấu Trường →</span>
             </button>
           </div>
         </section>
       </main>
+
+      {/* Reward / Missions / Pet / Wheel / Badges Hub Modal */}
+      {hubModalTab && (
+        <RewardHubModal
+          child={child}
+          initialTab={hubModalTab}
+          soundEnabled={soundEnabled}
+          onClose={() => setHubModalTab(null)}
+          onClaimDailyChest={onClaimDailyChest}
+          onFeedPet={onFeedPet}
+          onSwitchPetSpecies={onSwitchPetSpecies}
+          onSpinWheelResult={onSpinWheelResult}
+          onEquipHat={onEquipHat}
+          onBuyHat={onBuyHat}
+        />
+      )}
 
       {/* Encouraging Modal when child taps a Locked Creative Studio */}
       {lockedModalStudio && (
@@ -444,7 +699,7 @@ export const ChildDashboard: React.FC<ChildDashboardProps> = ({
             <h2>{lockedModalStudio} đang khóa!</h2>
             <p>
               Giống như trò chơi vượt ải, con cần trả lời đúng{' '}
-              <strong>{firstUnlockTarget} câu hỏi</strong> để mở khóa Chặng 1 của Góc Sáng Tạo nhé!
+              <strong>{firstUnlockTarget} câu hỏi</strong> để mở khóa Chặng 1 nhé!
             </p>
             <div className="locked-modal-progress">
               <div className="mission-goal-row">
@@ -456,7 +711,9 @@ export const ChildDashboard: React.FC<ChildDashboardProps> = ({
               <div className="progress-track">
                 <div
                   className="progress-fill"
-                  style={{ width: `${Math.min(100, Math.round((totalCorrect / Math.max(1, firstUnlockTarget)) * 100))}%` }}
+                  style={{
+                    width: `${Math.min(100, Math.round((totalCorrect / Math.max(1, firstUnlockTarget)) * 100))}%`,
+                  }}
                 />
               </div>
               <small>Chỉ còn {remainingForUnlock} câu đúng nữa thôi, cố lên nào!</small>

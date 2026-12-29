@@ -338,3 +338,72 @@ export function evaluateDailyMissions(mission: DailyMissionState): {
     allDone: completedCount === items.length,
   };
 }
+
+
+// ============================================================================
+// GROUP 3: CLAW MACHINE (24 PLUSHIES), STUDY TIME MILESTONES & WEEKLY CHESTS
+// ============================================================================
+export interface PlushieItem {
+  id: string;
+  name: string;
+  emoji: string;
+  rarity: 'common' | 'rare' | 'legendary';
+  color: string;
+}
+
+export const PLUSHIE_CATALOG: PlushieItem[] = [
+  { id: 'pl-bear', name: 'Gấu Bông Mật Ong', emoji: '🧸', rarity: 'common', color: '#fde68a' },
+  { id: 'pl-bunny', name: 'Thỏ Bông Tai Dài', emoji: '🐰', rarity: 'common', color: '#fbcfe8' },
+  { id: 'pl-cat', name: 'Mèo Bông Bánh Bao', emoji: '🐱', rarity: 'common', color: '#fed7aa' },
+  { id: 'pl-dog', name: 'Cún Con Vẫy Đuôi', emoji: '🐶', rarity: 'common', color: '#fef08a' },
+  { id: 'pl-panda', name: 'Gấu Trúc Tròn Xoe', emoji: '🐼', rarity: 'common', color: '#e2e8f0' },
+  { id: 'pl-duck', name: 'Vịt Vàng Tắm Nắng', emoji: '🐥', rarity: 'common', color: '#fef9c3' },
+  { id: 'pl-frog', name: 'Ếch Xanh Vui Vẻ', emoji: '🐸', rarity: 'common', color: '#bbf7d0' },
+  { id: 'pl-pig', name: 'Heo Hồng Mũm Mĩm', emoji: '🐷', rarity: 'common', color: '#fecdd3' },
+  { id: 'pl-koala', name: 'Gấu Túi Ngủ Ngày', emoji: '🐨', rarity: 'common', color: '#cbd5e1' },
+  { id: 'pl-penguin', name: 'Chim Cánh Cụt Băng', emoji: '🐧', rarity: 'common', color: '#bae6fd' },
+  { id: 'pl-fox', name: 'Cáo Cam Tinh Nghịch', emoji: '🦊', rarity: 'rare', color: '#fdba74' },
+  { id: 'pl-lion', name: 'Sư Tử Bờm Vàng', emoji: '🦁', rarity: 'rare', color: '#fcd34d' },
+  { id: 'pl-owl', name: 'Cú Mèo Thông Thái', emoji: '🦉', rarity: 'rare', color: '#d6d3d1' },
+  { id: 'pl-whale', name: 'Cá Voi Phun Nước', emoji: '🐳', rarity: 'rare', color: '#7dd3fc' },
+  { id: 'pl-octo', name: 'Bạch Tuộc Hồng', emoji: '🐙', rarity: 'rare', color: '#f9a8d4' },
+  { id: 'pl-butterfly', name: 'Bướm Tiên Cầu Vồng', emoji: '🦋', rarity: 'rare', color: '#c4b5fd' },
+  { id: 'pl-dino', name: 'Khủng Long Bạo Chúa', emoji: '🦖', rarity: 'rare', color: '#86efac' },
+  { id: 'pl-robot', name: 'Robot Bông Mini', emoji: '🤖', rarity: 'rare', color: '#93c5fd' },
+  { id: 'pl-unicorn', name: 'Kỳ Lân Pha Lê', emoji: '🦄', rarity: 'legendary', color: '#f0abfc' },
+  { id: 'pl-dragon', name: 'Rồng Lửa Huyền Thoại', emoji: '🐉', rarity: 'legendary', color: '#6ee7b7' },
+  { id: 'pl-astro', name: 'Phi Hành Gia Nhí', emoji: '🧑‍🚀', rarity: 'legendary', color: '#a5b4fc' },
+  { id: 'pl-princess', name: 'Búp Bê Công Chúa', emoji: '👸', rarity: 'legendary', color: '#fda4af' },
+  { id: 'pl-crown-cat', name: 'Mèo Hoàng Gia', emoji: '😻', rarity: 'legendary', color: '#fde047' },
+  { id: 'pl-star-alien', name: 'Bé Sao Vũ Trụ', emoji: '👾', rarity: 'legendary', color: '#67e8f9' },
+];
+
+export interface StudyTimeMilestone {
+  minutes: number;
+  label: string;
+  currencyReward: number;
+  clawTicketReward: number;
+  spinTicketReward: number;
+  badgeEmoji: string;
+}
+
+export const STUDY_TIME_MILESTONES: StudyTimeMilestone[] = [
+  { minutes: 5, label: '5 phút chăm chỉ', currencyReward: 5, clawTicketReward: 1, spinTicketReward: 0, badgeEmoji: '🌱' },
+  { minutes: 10, label: '10 phút tập trung', currencyReward: 10, clawTicketReward: 1, spinTicketReward: 0, badgeEmoji: '🌟' },
+  { minutes: 15, label: '15 phút siêu sao', currencyReward: 15, clawTicketReward: 1, spinTicketReward: 1, badgeEmoji: '👑' },
+];
+
+export interface WeeklyChestMilestone {
+  points: number;
+  title: string;
+  emoji: string;
+  currencyReward: number;
+  clawTicketReward: number;
+  spinTicketReward: number;
+}
+
+export const WEEKLY_CHEST_MILESTONES: WeeklyChestMilestone[] = [
+  { points: 50, title: 'Rương Đồng Tuần', emoji: '🥉', currencyReward: 15, clawTicketReward: 1, spinTicketReward: 0 },
+  { points: 100, title: 'Rương Bạc Tuần', emoji: '🥈', currencyReward: 25, clawTicketReward: 1, spinTicketReward: 1 },
+  { points: 150, title: 'Rương Vàng Tuần', emoji: '🏆', currencyReward: 40, clawTicketReward: 2, spinTicketReward: 1 },
+];

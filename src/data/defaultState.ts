@@ -151,6 +151,15 @@ export function createDefaultFamilyState(): FamilyState {
         writingDoneIds: [],
         storiesReadIds: [],
         weeklyExamsPassed: 0,
+        clawTickets: 1,
+        collectedPlushies: [],
+        studySecondsToday: 0,
+        studyDateKey: todayKey(),
+        claimedTimeMilestones: [],
+        weeklyActivityPoints: 0,
+        weekKey: currentWeekKey(),
+        claimedWeeklyChests: [],
+        discoveredColors: [],
       },
       {
         id: 'boy-9',
@@ -185,6 +194,15 @@ export function createDefaultFamilyState(): FamilyState {
         writingDoneIds: [],
         storiesReadIds: [],
         weeklyExamsPassed: 0,
+        clawTickets: 1,
+        collectedPlushies: [],
+        studySecondsToday: 0,
+        studyDateKey: todayKey(),
+        claimedTimeMilestones: [],
+        weeklyActivityPoints: 0,
+        weekKey: currentWeekKey(),
+        claimedWeeklyChests: [],
+        discoveredColors: [],
       },
     ],
     rewards: [
@@ -222,12 +240,24 @@ export function createDefaultFamilyState(): FamilyState {
   };
 }
 
+export function currentWeekKey(): string {
+  const d = new Date();
+  const temp = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  const dayNum = temp.getUTCDay() || 7;
+  temp.setUTCDate(temp.getUTCDate() + 4 - dayNum);
+  const yearStart = new Date(Date.UTC(temp.getUTCFullYear(), 0, 1));
+  const weekNo = Math.ceil((((temp.getTime() - yearStart.getTime()) / 86400000) + 1) / 7);
+  return `${temp.getUTCFullYear()}-W${String(weekNo).padStart(2, '0')}`;
+}
+
 /**
  * Safely migrates previously saved local/cloud FamilyState so new fields have sensible defaults
  * and existing child progress is 100% preserved.
  */
 export function migrateFamilyState(saved: Partial<FamilyState>): FamilyState {
   const defaults = createDefaultFamilyState();
+  const curDay = todayKey();
+  const curWeek = currentWeekKey();
   return {
     ...defaults,
     ...saved,
@@ -252,6 +282,8 @@ export function migrateFamilyState(saved: Partial<FamilyState>): FamilyState {
       (c, idx) => {
         const fallback = defaults.children[idx] || defaults.children[0];
         const theme = c.theme || fallback.theme;
+        const sameStudyDay = c.studyDateKey === curDay;
+        const sameWeek = c.weekKey === curWeek;
         return {
           ...fallback,
           ...c,
@@ -272,6 +304,19 @@ export function migrateFamilyState(saved: Partial<FamilyState>): FamilyState {
           writingDoneIds: Array.isArray(c.writingDoneIds) ? c.writingDoneIds : [],
           storiesReadIds: Array.isArray(c.storiesReadIds) ? c.storiesReadIds : [],
           weeklyExamsPassed: typeof c.weeklyExamsPassed === 'number' ? c.weeklyExamsPassed : 0,
+          clawTickets: typeof c.clawTickets === 'number' ? Math.max(0, c.clawTickets) : 1,
+          collectedPlushies: Array.isArray(c.collectedPlushies) ? c.collectedPlushies : [],
+          studySecondsToday:
+            sameStudyDay && typeof c.studySecondsToday === 'number' ? Math.max(0, c.studySecondsToday) : 0,
+          studyDateKey: curDay,
+          claimedTimeMilestones:
+            sameStudyDay && Array.isArray(c.claimedTimeMilestones) ? c.claimedTimeMilestones : [],
+          weeklyActivityPoints:
+            sameWeek && typeof c.weeklyActivityPoints === 'number' ? Math.max(0, c.weeklyActivityPoints) : 0,
+          weekKey: curWeek,
+          claimedWeeklyChests:
+            sameWeek && Array.isArray(c.claimedWeeklyChests) ? c.claimedWeeklyChests : [],
+          discoveredColors: Array.isArray(c.discoveredColors) ? c.discoveredColors : [],
         };
       }
     ),

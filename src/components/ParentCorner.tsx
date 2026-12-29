@@ -364,6 +364,7 @@ export const ParentCorner: React.FC<ParentCornerProps> = ({
     if (sub === 'mistake-review') return '🧠 Ôn Câu Hay Sai';
     if (sub === 'honeycomb') return '🐝 Tổ Ong Tư Duy';
     if (sub === 'thinking-math') return '🧠 Xưởng Toán Tư Duy';
+    if (sub === 'practice-lab') return '🎙️ Thực Hành Nói & Kỹ Năng';
     if (sub === 'discovery') return '🌍 Phòng Lab Khám Phá';
     if (sub === 'english-studio') return '🗣️ Tiếng Anh Chuẩn (IPA/Truyện)';
     if (sub === 'arcade') return '🎮 Trò Chơi Trí Tuệ';

@@ -1,10 +1,16 @@
-import React, { useState } from 'react';
-import { Award, CheckCircle2, Gift, Sparkles, X } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import { Award, CheckCircle2, ChevronLeft, ChevronRight, Clock, Gift, Sparkles, X } from 'lucide-react';
 import { ChildProfile } from '../types';
 import {
   AVATAR_HATS,
   BADGE_CATALOG,
   PET_CATALOG,
+  PLUSHIE_CATALOG,
+  PlushieItem,
+  STUDY_TIME_MILESTONES,
+  StudyTimeMilestone,
+  WEEKLY_CHEST_MILESTONES,
+  WeeklyChestMilestone,
   WHEEL_SEGMENTS,
   WheelSegment,
   evaluateDailyMissions,
@@ -12,12 +18,17 @@ import {
 } from '../data/gamificationData';
 import { playClick, playCorrect, playFanfare, speakText } from '../utils/sound';
 
+export type RewardHubTab = 'missions' | 'pet' | 'wheel' | 'claw' | 'badges';
+
 interface RewardHubModalProps {
   child: ChildProfile;
-  initialTab?: 'missions' | 'pet' | 'wheel' | 'badges';
+  initialTab?: RewardHubTab;
   soundEnabled: boolean;
   onClose: () => void;
   onClaimDailyChest: () => void;
+  onClaimTimeMilestone: (m: StudyTimeMilestone) => void;
+  onClaimWeeklyChest: (c: WeeklyChestMilestone) => void;
+  onClawGrabResult: (plushie: PlushieItem, isDuplicate: boolean, usedCurrencyCost?: number) => void;
   onFeedPet: () => void;
   onSwitchPetSpecies: (speciesId: string, defaultName: string) => void;
   onSpinWheelResult: (seg: WheelSegment, unlockedHatId?: string) => void;
@@ -31,6 +42,9 @@ export const RewardHubModal: React.FC<RewardHubModalProps> = ({
   soundEnabled,
   onClose,
   onClaimDailyChest,
+  onClaimTimeMilestone,
+  onClaimWeeklyChest,
+  onClawGrabResult,
   onFeedPet,
   onSwitchPetSpecies,
   onSpinWheelResult,
@@ -39,7 +53,7 @@ export const RewardHubModal: React.FC<RewardHubModalProps> = ({
 }) => {
   const isSpace = child.theme === 'space';
   const currencyEmoji = isSpace ? '💎' : '⭐';
-  const [tab, setTab] = useState<'missions' | 'pet' | 'wheel' | 'badges'>(initialTab);
+  const [tab, setTab] = useState<RewardHubTab>(initialTab);
 
   // Lucky Wheel state
   const [spinning, setSpinning] = useState(false);
@@ -47,10 +61,62 @@ export const RewardHubModal: React.FC<RewardHubModalProps> = ({
   const [spinMessage, setSpinMessage] = useState('');
   const [petBounce, setPetBounce] = useState(false);
 
+  // Claw Machine state (6 visible plushie slots in the glass cabinet)
+  const [clawSlot, setClawSlot] = useState(2); // 0..5
+  const [clawPhase, setClawPhase] = useState<'idle' | 'drop' | 'lift'>('idle');
+  const [clawMsg, setClawMsg] = useState('');
+  const [clawSeed, setClawSeed] = useState(0);
+
+  const collectedPlushies = child.collectedPlushies || [];
+  const cabinetPlushies = useMemo(() => {
+    // Show 6 plushies in the cabinet, prioritizing uncollected ones!
+    const unowned = PLUSHIE_CATALOG.filter((p) => !collectedPlushies.includes(p.id));
+    const pool = unowned.length >= 6 ? unowned : PLUSHIE_CATALOG;
+    const picked: PlushieItem[] = [];
+    for (let i = 0; i < 6; i++) {
+      picked.push(pool[(clawSeed * 3 + i * 2) % pool.length]);
+    }
+    return picked;
+  }, [collectedPlushies, clawSeed]);
+
+  const handleClawDrop = (useCurrency = false) => {
+    if (clawPhase !== 'idle') return;
+    if (!useCurrency && (child.clawTickets || 0) <= 0) return;
+    if (useCurrency && child.currency < 15) return;
+
+    playClick(soundEnabled);
+    setClawMsg('');
+    setClawPhase('drop');
+
+    window.setTimeout(() => {
+      setClawPhase('lift');
+    }, 650);
+
+    window.setTimeout(() => {
+      const won = cabinetPlushies[clawSlot] || PLUSHIE_CATALOG[0];
+      const isDuplicate = collectedPlushies.includes(won.id);
+      setClawPhase('idle');
+      playFanfare(soundEnabled);
+      if (isDuplicate) {
+        setClawMsg(`🎉 Gắp trúng ${won.emoji} ${won.name} (đã có trên kệ) → Đổi ngay +6 ${currencyEmoji}!`);
+      } else {
+        setClawMsg(`🎉 Hoan hô! Con gắp trúng thú bông mới: ${won.emoji} ${won.name}! Đã xếp lên kệ!`);
+        speakText(`Chúc mừng con gắp trúng ${won.name}!`, 'vi-VN', soundEnabled);
+      }
+      onClawGrabResult(won, isDuplicate, useCurrency ? 15 : 0);
+      setClawSeed((s) => s + 1);
+    }, 1450);
+  };
+
   const missionEval = evaluateDailyMissions(child.dailyMission);
   const petInfo = getPetStage(child.pet.speciesId, child.pet.xp);
   const themedPets = PET_CATALOG.filter((p) => p.theme === child.theme);
   const availableHats = AVATAR_HATS.filter((h) => h.theme === 'both' || h.theme === child.theme);
+
+  const studyMinutesToday = Math.floor((child.studySecondsToday || 0) / 60);
+  const claimedTime = child.claimedTimeMilestones || [];
+  const weeklyPts = child.weeklyActivityPoints || 0;
+  const claimedWeekly = child.claimedWeeklyChests || [];
 
   const handleFeed = () => {
     if (child.pet.food <= 0) return;
@@ -75,7 +141,6 @@ export const RewardHubModal: React.FC<RewardHubModalProps> = ({
     const idx = Math.floor(Math.random() * WHEEL_SEGMENTS.length);
     const seg = WHEEL_SEGMENTS[idx];
     const segAngle = 360 / WHEEL_SEGMENTS.length;
-    // Align chosen segment under the top pointer (0 deg)
     const targetOffset = 360 - (idx * segAngle + segAngle / 2);
     const spins = 5 * 360;
     const nextDeg = wheelDeg - (wheelDeg % 360) + spins + targetOffset;
@@ -119,9 +184,9 @@ export const RewardHubModal: React.FC<RewardHubModalProps> = ({
       >
         <div className="hub-header">
           <div>
-            <h3>🌟 Trung Tâm Phần Thưởng &amp; Thú Cưng</h3>
+            <h3>🌟 Trung Tâm Phần Thưởng, Gắp Thú &amp; Thú Cưng</h3>
             <small>
-              {currencyEmoji} {child.currency} • 🎟️ {child.spinTickets} vé quay • 🍎 {child.pet.food} thức ăn • 🔥 Chuỗi {child.streakDays} ngày
+              {currencyEmoji} {child.currency} • 🎟️ {child.spinTickets} vé quay • 🧸 {child.clawTickets || 0} vé gắp thú • ⚡ {weeklyPts} năng động tuần
             </small>
           </div>
           <button className="btn-icon-circle" onClick={onClose} aria-label="Đóng">
@@ -138,7 +203,17 @@ export const RewardHubModal: React.FC<RewardHubModalProps> = ({
               setTab('missions');
             }}
           >
-            🎯 Nhiệm vụ ({missionEval.completedCount}/3)
+            🎯 Nhiệm vụ &amp; Rương
+          </button>
+          <button
+            id="hub-tab-claw"
+            className={`hub-tab-btn ${tab === 'claw' ? 'active' : ''}`}
+            onClick={() => {
+              playClick(soundEnabled);
+              setTab('claw');
+            }}
+          >
+            🧸 Gắp Thú ({child.clawTickets || 0})
           </button>
           <button
             id="hub-tab-pet"
@@ -173,7 +248,7 @@ export const RewardHubModal: React.FC<RewardHubModalProps> = ({
         </div>
 
         <div className="hub-body">
-          {/* TAB 1: DAILY MISSIONS */}
+          {/* TAB 1: DAILY MISSIONS + STUDY TIME MILESTONES + WEEKLY CHESTS */}
           {tab === 'missions' && (
             <div className="hub-stack">
               <div className="mission-chest-banner">
@@ -182,7 +257,7 @@ export const RewardHubModal: React.FC<RewardHubModalProps> = ({
                   <h4>Rương Vàng Hằng Ngày</h4>
                   <p>
                     Hoàn thành cả 3 nhiệm vụ hôm nay để mở Rương nhận <strong>+15 {currencyEmoji}</strong>,{' '}
-                    <strong>+1 🎟️ Vé Vòng Quay</strong> và <strong>+3 🍎 Thức ăn thú cưng</strong>!
+                    <strong>+1 🎟️ Vé Quay</strong>, <strong>+1 🧸 Vé Gắp Thú</strong> và <strong>+3 🍎 Thức ăn</strong>!
                   </p>
                 </div>
                 <button
@@ -223,6 +298,85 @@ export const RewardHubModal: React.FC<RewardHubModalProps> = ({
                     {m.done && <CheckCircle2 size={22} className="mission-check-icon" />}
                   </div>
                 ))}
+              </div>
+
+              {/* STUDY TIME MILESTONES (5 / 10 / 15 MINUTES) */}
+              <div className="milestone-bonus-card">
+                <div className="milestone-bonus-head">
+                  <h4>
+                    <Clock size={17} style={{ verticalAlign: 'middle', marginRight: 6 }} />
+                    Quà Mốc Thời Gian Học Hôm Nay ({studyMinutesToday} phút)
+                  </h4>
+                  <small>Học tập trung đủ mốc là có thưởng ngay!</small>
+                </div>
+                <div className="milestone-trio-grid">
+                  {STUDY_TIME_MILESTONES.map((ms) => {
+                    const reached = studyMinutesToday >= ms.minutes;
+                    const claimed = claimedTime.includes(ms.minutes);
+                    return (
+                      <div key={ms.minutes} className={`milestone-trio-item ${claimed ? 'claimed' : reached ? 'ready' : ''}`}>
+                        <span className="ms-emoji">{ms.badgeEmoji}</span>
+                        <strong>{ms.label}</strong>
+                        <small>
+                          +{ms.currencyReward} {currencyEmoji} • +{ms.clawTicketReward} 🧸
+                          {ms.spinTicketReward > 0 ? ` • +${ms.spinTicketReward} 🎡` : ''}
+                        </small>
+                        <button
+                          type="button"
+                          className="btn-primary-sm"
+                          disabled={!reached || claimed}
+                          onClick={() => {
+                            playFanfare(soundEnabled);
+                            onClaimTimeMilestone(ms);
+                          }}
+                        >
+                          {claimed ? '✅ Đã nhận' : reached ? 'Nhận quà!' : `${studyMinutesToday}/${ms.minutes} phút`}
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* WEEKLY ACTIVITY CHESTS (50 / 100 / 150 ⚡) */}
+              <div className="milestone-bonus-card">
+                <div className="milestone-bonus-head">
+                  <h4>🗓️ Rương Năng Động Cả Tuần (⚡ {weeklyPts}/150 điểm)</h4>
+                  <small>Mỗi câu trả lời đúng +2 ⚡ năng động tuần!</small>
+                </div>
+                <div className="progress-track" style={{ marginBottom: 10 }}>
+                  <div
+                    className="progress-fill"
+                    style={{ width: `${Math.min(100, Math.round((weeklyPts / 150) * 100))}%` }}
+                  />
+                </div>
+                <div className="milestone-trio-grid">
+                  {WEEKLY_CHEST_MILESTONES.map((wc) => {
+                    const reached = weeklyPts >= wc.points;
+                    const claimed = claimedWeekly.includes(wc.points);
+                    return (
+                      <div key={wc.points} className={`milestone-trio-item ${claimed ? 'claimed' : reached ? 'ready' : ''}`}>
+                        <span className="ms-emoji">{wc.emoji}</span>
+                        <strong>{wc.title}</strong>
+                        <small>
+                          +{wc.currencyReward} {currencyEmoji} • +{wc.clawTicketReward} 🧸
+                          {wc.spinTicketReward > 0 ? ` • +${wc.spinTicketReward} 🎡` : ''}
+                        </small>
+                        <button
+                          type="button"
+                          className="btn-primary-sm"
+                          disabled={!reached || claimed}
+                          onClick={() => {
+                            playFanfare(soundEnabled);
+                            onClaimWeeklyChest(wc);
+                          }}
+                        >
+                          {claimed ? '✅ Đã mở' : reached ? 'Mở Rương!' : `Cần ${wc.points} ⚡`}
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
             </div>
           )}
@@ -396,6 +550,118 @@ export const RewardHubModal: React.FC<RewardHubModalProps> = ({
                             : `Mở (${hat.cost} ${currencyEmoji})`}
                         </small>
                       </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* TAB: INTERACTIVE CLAW MACHINE & 24-PLUSHIE SHELF */}
+          {tab === 'claw' && (
+            <div className="hub-stack">
+              <div className="claw-cabinet">
+                <div className="claw-top-marquee">
+                  <span>🧸 MÁY GẮP THÚ BÔNG PHÉP THUẬT</span>
+                  <span className="claw-ticket-pill">🎟️ {child.clawTickets || 0} vé gắp</span>
+                </div>
+
+                <div className="claw-glass-window">
+                  <div
+                    className={`claw-gantry phase-${clawPhase}`}
+                    style={{ left: `${(clawSlot + 0.5) * (100 / 6)}%` }}
+                  >
+                    <div className="claw-rod" />
+                    <div className="claw-hook">
+                      {clawPhase === 'lift' ? cabinetPlushies[clawSlot]?.emoji : '🦾'}
+                    </div>
+                  </div>
+
+                  <div className="claw-plush-row">
+                    {cabinetPlushies.map((pl, si) => (
+                      <div
+                        key={`${pl.id}-${si}`}
+                        className={`claw-plush-slot ${clawSlot === si ? 'targeted' : ''} ${
+                          clawPhase === 'lift' && clawSlot === si ? 'grabbed' : ''
+                        }`}
+                        style={{ backgroundColor: pl.color }}
+                      >
+                        <span className="claw-plush-emoji">{pl.emoji}</span>
+                        <small>{pl.rarity === 'legendary' ? '★' : pl.rarity === 'rare' ? '◆' : '●'}</small>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="claw-controls-bar">
+                  <button
+                    id="btn-claw-left"
+                    type="button"
+                    className="btn-secondary-sm"
+                    disabled={clawPhase !== 'idle' || clawSlot <= 0}
+                    onClick={() => {
+                      playClick(soundEnabled);
+                      setClawSlot((s) => Math.max(0, s - 1));
+                    }}
+                  >
+                    <ChevronLeft size={18} /> Sang trái
+                  </button>
+
+                  {(child.clawTickets || 0) > 0 ? (
+                    <button
+                      id="btn-claw-drop"
+                      type="button"
+                      className="btn-primary"
+                      disabled={clawPhase !== 'idle'}
+                      onClick={() => handleClawDrop(false)}
+                    >
+                      🎯 THẢ CÀNG GẮP! (1 vé)
+                    </button>
+                  ) : (
+                    <button
+                      id="btn-claw-drop-buy"
+                      type="button"
+                      className="btn-primary"
+                      disabled={clawPhase !== 'idle' || child.currency < 15}
+                      onClick={() => handleClawDrop(true)}
+                    >
+                      🎯 Gắp bằng 15 {currencyEmoji}
+                    </button>
+                  )}
+
+                  <button
+                    id="btn-claw-right"
+                    type="button"
+                    className="btn-secondary-sm"
+                    disabled={clawPhase !== 'idle' || clawSlot >= 5}
+                    onClick={() => {
+                      playClick(soundEnabled);
+                      setClawSlot((s) => Math.min(5, s + 1));
+                    }}
+                  >
+                    Sang phải <ChevronRight size={18} />
+                  </button>
+                </div>
+
+                {clawMsg && <div className="tm-feedback correct" style={{ marginTop: 10 }}>{clawMsg}</div>}
+              </div>
+
+              <div className="plushie-shelf-box">
+                <h4>
+                  🎁 Kệ Sưu Tầm Thú Bông ({collectedPlushies.length}/{PLUSHIE_CATALOG.length})
+                </h4>
+                <div className="plushie-shelf-grid">
+                  {PLUSHIE_CATALOG.map((pl) => {
+                    const owned = collectedPlushies.includes(pl.id);
+                    return (
+                      <div
+                        key={pl.id}
+                        className={`plushie-card ${owned ? 'owned' : 'locked'} rarity-${pl.rarity}`}
+                        title={pl.name}
+                      >
+                        <span className="plushie-emoji">{owned ? pl.emoji : '❓'}</span>
+                        <small>{owned ? pl.name : 'Chưa gắp'}</small>
+                      </div>
                     );
                   })}
                 </div>

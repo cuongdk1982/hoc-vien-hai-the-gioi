@@ -113,6 +113,16 @@ export interface ChildProfile {
   storiesReadIds: string[];
   weeklyExamsPassed: number;
   lastExamResult?: WeeklyExamRecord;
+  // Group 3: Claw Machine, Study-Time Milestones & Weekly Activity Chests
+  clawTickets: number;
+  collectedPlushies: string[];
+  studySecondsToday: number;
+  studyDateKey: string;
+  claimedTimeMilestones: number[];
+  weeklyActivityPoints: number;
+  weekKey: string;
+  claimedWeeklyChests: number[];
+  discoveredColors: string[];
 }
 
 export interface FamilyReward {
@@ -145,6 +155,7 @@ export type SessionCategory =
   | 'mistake-review'
   | 'honeycomb'
   | 'thinking-math'
+  | 'practice-lab'
   | 'discovery'
   | 'english-studio'
   | 'arcade';

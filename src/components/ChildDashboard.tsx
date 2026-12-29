@@ -10,6 +10,8 @@ import {
   Headphones,
   Hexagon,
   Lock,
+  Mic,
+  Music,
   Palette,
   PenTool,
   RefreshCw,
@@ -41,6 +43,9 @@ import {
 } from '../data/defaultState';
 import {
   AVATAR_HATS,
+  PlushieItem,
+  StudyTimeMilestone,
+  WeeklyChestMilestone,
   WheelSegment,
   evaluateDailyMissions,
   getPetStage,
@@ -48,7 +53,7 @@ import {
 import { getTodayIdiom } from '../data/theoryAndIdiomsData';
 import { getGirlBankCount } from '../data/questionsGirl';
 import { getBoyBankCount } from '../data/questionsBoy';
-import { RewardHubModal } from './RewardHubModal';
+import { RewardHubModal, RewardHubTab } from './RewardHubModal';
 import { TheoryModal } from './TheoryModal';
 import { playClick, playFanfare, speakText } from '../utils/sound';
 
@@ -72,13 +77,19 @@ interface ChildDashboardProps {
   onOpenBalance: () => void;
   onOpenHoneycomb: () => void;
   onOpenThinkingMath: () => void;
+  onOpenPracticeLab: () => void;
   onOpenEnglishStudio: () => void;
   onOpenDiscovery: () => void;
   onOpenArcade: () => void;
-  onOpenStudio: (studio: 'sticker' | 'coloring' | 'voxel' | 'cards' | 'stories') => void;
+  onOpenStudio: (
+    studio: 'sticker' | 'coloring' | 'voxel' | 'cards' | 'stories' | 'folk-games' | 'music-color'
+  ) => void;
   onOpenCoop: () => void;
   onRedeemReward: (reward: FamilyReward) => void;
   onClaimDailyChest: () => void;
+  onClaimTimeMilestone: (m: StudyTimeMilestone) => void;
+  onClaimWeeklyChest: (c: WeeklyChestMilestone) => void;
+  onClawGrabResult: (plushie: PlushieItem, isDuplicate: boolean, usedCurrencyCost?: number) => void;
   onFeedPet: () => void;
   onSwitchPetSpecies: (speciesId: string, defaultName: string) => void;
   onSpinWheelResult: (seg: WheelSegment, unlockedHatId?: string) => void;
@@ -106,6 +117,7 @@ export const ChildDashboard: React.FC<ChildDashboardProps> = ({
   onOpenBalance,
   onOpenHoneycomb,
   onOpenThinkingMath,
+  onOpenPracticeLab,
   onOpenEnglishStudio,
   onOpenDiscovery,
   onOpenArcade,
@@ -113,6 +125,9 @@ export const ChildDashboard: React.FC<ChildDashboardProps> = ({
   onOpenCoop,
   onRedeemReward,
   onClaimDailyChest,
+  onClaimTimeMilestone,
+  onClaimWeeklyChest,
+  onClawGrabResult,
   onFeedPet,
   onSwitchPetSpecies,
   onSpinWheelResult,
@@ -126,9 +141,7 @@ export const ChildDashboard: React.FC<ChildDashboardProps> = ({
   const [showShop, setShowShop] = useState(false);
   const [shopMsg, setShopMsg] = useState('');
   const [lockedModalStudio, setLockedModalStudio] = useState<string | null>(null);
-  const [hubModalTab, setHubModalTab] = useState<'missions' | 'pet' | 'wheel' | 'badges' | null>(
-    null
-  );
+  const [hubModalTab, setHubModalTab] = useState<RewardHubTab | null>(null);
   const [idiomOffset, setIdiomOffset] = useState(0);
   const [theorySubject, setTheorySubject] = useState<SubjectId | null>(null);
 
@@ -168,7 +181,7 @@ export const ChildDashboard: React.FC<ChildDashboardProps> = ({
   const myRedemptions = redemptions.filter((r) => r.childId === child.id).slice(0, 6);
 
   const handleStudioClick = (
-    studio: 'sticker' | 'coloring' | 'voxel' | 'cards' | 'stories',
+    studio: 'sticker' | 'coloring' | 'voxel' | 'cards' | 'stories' | 'folk-games' | 'music-color',
     studioName: string
   ) => {
     playClick(soundEnabled);
@@ -365,6 +378,23 @@ export const ChildDashboard: React.FC<ChildDashboardProps> = ({
               </small>
             </div>
           </button>
+
+          <button
+            id="btn-open-claw"
+            className={`companion-pill-card ${(child.clawTickets || 0) > 0 ? 'pulse-ready' : ''}`}
+            onClick={() => {
+              playClick(soundEnabled);
+              setHubModalTab('claw');
+            }}
+          >
+            <span className="companion-icon">🧸</span>
+            <div className="companion-text">
+              <strong>Máy Gắp Thú Bông</strong>
+              <small>
+                🎟️ {child.clawTickets || 0} vé gắp • {(child.collectedPlushies || []).length}/24 thú
+              </small>
+            </div>
+          </button>
         </section>
 
         {/* Step 1 Highlight: Learning Subjects FIRST (5 Subjects + Quick Theory) */}
@@ -516,6 +546,27 @@ export const ChildDashboard: React.FC<ChildDashboardProps> = ({
                   {child.ageTrack === 'age6'
                     ? 'Khung 10 ô, Sudoku hình 4×4, Gương đối xứng & Mê cung số 1–10!'
                     : 'Khối 3D Minecraft, Cân Đại Số, Sơ Đồ Singapore & Ma Phương 3×3!'}
+                </small>
+              </div>
+            </button>
+
+            <button
+              id="btn-practice-lab"
+              className="practice-card practice-accent"
+              onClick={() => {
+                playClick(soundEnabled);
+                onOpenPracticeLab();
+              }}
+            >
+              <div className="practice-icon">
+                <Mic size={24} />
+              </div>
+              <div className="practice-body">
+                <strong>🎙️ Thực Hành Nói, Kỹ Năng &amp; Phản Xạ</strong>
+                <small>
+                  {child.ageTrack === 'age6'
+                    ? 'Luyện nói Micro, Rửa tay–Đánh răng–Dọn phòng & Nối số tạo hình 1–10!'
+                    : 'Phát âm Tiếng Anh Micro, Thực hành kỹ năng & Nhanh như chớp 60s!'}
                 </small>
               </div>
             </button>
@@ -875,6 +926,58 @@ export const ChildDashboard: React.FC<ChildDashboardProps> = ({
             </button>
 
             <button
+              id="btn-studio-music-color"
+              className={`studio-feature-card card-accent-pink ${isCreativeLocked ? 'studio-locked' : ''}`}
+              onClick={() => handleStudioClick('music-color', 'Đàn Piano Cầu Vồng & Pha Màu')}
+            >
+              {isCreativeLocked && (
+                <div className="studio-lock-chip">
+                  <Lock size={14} /> Cần {remainingForUnlock} câu đúng nữa
+                </div>
+              )}
+              <div className="studio-feature-icon">
+                {isCreativeLocked ? <Lock size={32} /> : <Music size={34} />}
+              </div>
+              <div className="studio-feature-body">
+                <h3>🎹 Piano Cầu Vồng &amp; 🧪 Pha Màu</h3>
+                <p>
+                  Đàn Piano 8 phím đánh theo đèn sáng (4 bài nhạc) &amp; Thí nghiệm trộn 10 công thức màu ({(child.discoveredColors || []).length}/10)!
+                </p>
+              </div>
+              <span className="studio-cta">
+                {isCreativeLocked
+                  ? `🔒 Đúng ${totalCorrect}/${firstUnlockTarget} câu để mở`
+                  : 'Chơi Nhạc & Pha Màu →'}
+              </span>
+            </button>
+
+            <button
+              id="btn-studio-folk-games"
+              className={`studio-feature-card card-accent-gold ${isCreativeLocked ? 'studio-locked' : ''}`}
+              onClick={() => handleStudioClick('folk-games', 'Cờ Ca Rô 13×13 & Ô Ăn Quan')}
+            >
+              {isCreativeLocked && (
+                <div className="studio-lock-chip">
+                  <Lock size={14} /> Cần {remainingForUnlock} câu đúng nữa
+                </div>
+              )}
+              <div className="studio-feature-icon">
+                {isCreativeLocked ? <Lock size={32} /> : <Trophy size={34} />}
+              </div>
+              <div className="studio-feature-body">
+                <h3>🏮 Cờ Ca Rô 13×13 &amp; 💎 Ô Ăn Quan</h3>
+                <p>
+                  Cờ Ca Rô trí tuệ &amp; Ô Ăn Quan dân gian — chơi 2 anh em trên 1 máy hoặc đấu với Máy AI thông minh!
+                </p>
+              </div>
+              <span className="studio-cta">
+                {isCreativeLocked
+                  ? `🔒 Đúng ${totalCorrect}/${firstUnlockTarget} câu để mở`
+                  : 'Vào Bàn Cờ Trí Tuệ →'}
+              </span>
+            </button>
+
+            <button
               id="btn-dash-coop"
               className="studio-feature-card card-accent-coop"
               onClick={() => {
@@ -905,7 +1008,7 @@ export const ChildDashboard: React.FC<ChildDashboardProps> = ({
         />
       )}
 
-      {/* Reward / Missions / Pet / Wheel / Badges Hub Modal */}
+      {/* Reward / Missions / Claw / Pet / Wheel / Badges Hub Modal */}
       {hubModalTab && (
         <RewardHubModal
           child={child}
@@ -913,6 +1016,9 @@ export const ChildDashboard: React.FC<ChildDashboardProps> = ({
           soundEnabled={soundEnabled}
           onClose={() => setHubModalTab(null)}
           onClaimDailyChest={onClaimDailyChest}
+          onClaimTimeMilestone={onClaimTimeMilestone}
+          onClaimWeeklyChest={onClaimWeeklyChest}
+          onClawGrabResult={onClawGrabResult}
           onFeedPet={onFeedPet}
           onSwitchPetSpecies={onSwitchPetSpecies}
           onSpinWheelResult={onSpinWheelResult}

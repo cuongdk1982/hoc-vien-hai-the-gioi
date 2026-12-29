@@ -15,13 +15,20 @@ import {
 } from './types';
 import {
   createDefaultFamilyState,
+  currentWeekKey,
   ensureTodayMission,
   getChildTotalCorrect,
   getUnlockedCreativeTier,
   migrateFamilyState,
   todayKey,
 } from './data/defaultState';
-import { WheelSegment, evaluateUnlockedBadges } from './data/gamificationData';
+import {
+  PlushieItem,
+  StudyTimeMilestone,
+  WeeklyChestMilestone,
+  WheelSegment,
+  evaluateUnlockedBadges,
+} from './data/gamificationData';
 import {
   getSavedFirebaseConfig,
   initFirebaseFromConfig,
@@ -44,6 +51,9 @@ import { DiscoveryLab } from './components/DiscoveryLab';
 import { EnglishStudio } from './components/EnglishStudio';
 import { HoneycombMath } from './components/HoneycombMath';
 import { ThinkingMathStudio } from './components/ThinkingMathStudio';
+import { PracticeSkillsLab } from './components/PracticeSkillsLab';
+import { FolkGamesStudio } from './components/FolkGamesStudio';
+import { MusicColorLab } from './components/MusicColorLab';
 import { GameArcadeHub } from './components/GameArcadeHub';
 import { StoryLibrary } from './components/StoryLibrary';
 import { StickerStudio } from './components/StickerStudio';
@@ -67,6 +77,9 @@ type Screen =
   | { view: 'balance'; childId: string }
   | { view: 'honeycomb'; childId: string }
   | { view: 'thinking-math'; childId: string }
+  | { view: 'practice-lab'; childId: string }
+  | { view: 'folk-games'; childId: string }
+  | { view: 'music-color'; childId: string }
   | { view: 'english-studio'; childId: string }
   | { view: 'discovery'; childId: string }
   | { view: 'arcade'; childId: string }
@@ -277,6 +290,39 @@ export const App: React.FC = () => {
     return () => window.clearInterval(timer);
   }, [screen.view, showEyeBreak, familyState.eyeTimerMinutes]);
 
+  // Track active study time (in seconds today) while child is in any learning module
+  useEffect(() => {
+    const learningViews = new Set([
+      'quiz',
+      'thinking-math',
+      'honeycomb',
+      'writing',
+      'balance',
+      'english-studio',
+      'discovery',
+      'practice-lab',
+    ]);
+    if (!learningViews.has(screen.view) || !('childId' in screen) || showEyeBreak) return;
+    const cid = screen.childId;
+    const t = window.setInterval(() => {
+      const curDay = todayKey();
+      commitState((prev) => ({
+        ...prev,
+        children: prev.children.map((c) => {
+          if (c.id !== cid) return c;
+          const sameDay = c.studyDateKey === curDay;
+          return {
+            ...c,
+            studyDateKey: curDay,
+            studySecondsToday: (sameDay ? c.studySecondsToday || 0 : 0) + 15,
+            claimedTimeMilestones: sameDay ? c.claimedTimeMilestones || [] : [],
+          };
+        }),
+      }));
+    }, 15000);
+    return () => window.clearInterval(t);
+  }, [screen, showEyeBreak, commitState]);
+
   const handleSaveFirebaseConfig = async (cfg: FirebaseWebConfig | null) => {
     saveFirebaseConfig(cfg);
     setCloudConfig(cfg);
@@ -323,6 +369,7 @@ export const App: React.FC = () => {
     }
   ) => {
     const today = todayKey();
+    const curWeek = currentWeekKey();
     commitState((prev) => {
       const target = prev.children.find((c) => c.id === childId);
       const updatedChildren = prev.children.map((c) => {
@@ -346,6 +393,8 @@ export const App: React.FC = () => {
         const milestoneTickets =
           Math.floor(nextTotalCorrect / 20) - Math.floor(prevTotalCorrect / 20);
         const examTicket = payload.passedExam ? 1 : 0;
+        const sameWeek = c.weekKey === curWeek;
+        const earnedClaw = payload.correct >= 8 ? 1 : 0;
 
         return {
           ...c,
@@ -354,6 +403,10 @@ export const App: React.FC = () => {
           streakDays: nextStreak,
           lastStudyDate: today,
           spinTickets: c.spinTickets + Math.max(0, milestoneTickets) + examTicket,
+          clawTickets: (c.clawTickets || 0) + earnedClaw,
+          weekKey: curWeek,
+          weeklyActivityPoints: (sameWeek ? c.weeklyActivityPoints || 0 : 0) + payload.correct * 2,
+          claimedWeeklyChests: sameWeek ? c.claimedWeeklyChests || [] : [],
           pet: {
             ...c.pet,
             food: c.pet.food + foodEarned,
@@ -542,10 +595,71 @@ export const App: React.FC = () => {
         currency: c.currency + 15,
         totalEarned: c.totalEarned + 15,
         spinTickets: c.spinTickets + 1,
+        clawTickets: (c.clawTickets || 0) + 1,
         pet: { ...c.pet, food: c.pet.food + 3 },
         dailyMission: { ...m, chestClaimed: true },
       };
     });
+  };
+
+  const handleClaimTimeMilestone = (childId: string, ms: StudyTimeMilestone) => {
+    const curDay = todayKey();
+    updateChildById(childId, (c) => {
+      const claimed = c.studyDateKey === curDay ? c.claimedTimeMilestones || [] : [];
+      if (claimed.includes(ms.minutes)) return c;
+      return {
+        ...c,
+        currency: c.currency + ms.currencyReward,
+        totalEarned: c.totalEarned + ms.currencyReward,
+        clawTickets: (c.clawTickets || 0) + ms.clawTicketReward,
+        spinTickets: c.spinTickets + ms.spinTicketReward,
+        studyDateKey: curDay,
+        claimedTimeMilestones: [...claimed, ms.minutes],
+      };
+    });
+  };
+
+  const handleClaimWeeklyChest = (childId: string, wc: WeeklyChestMilestone) => {
+    const curWeek = currentWeekKey();
+    updateChildById(childId, (c) => {
+      const claimed = c.weekKey === curWeek ? c.claimedWeeklyChests || [] : [];
+      if (claimed.includes(wc.points)) return c;
+      return {
+        ...c,
+        currency: c.currency + wc.currencyReward,
+        totalEarned: c.totalEarned + wc.currencyReward,
+        clawTickets: (c.clawTickets || 0) + wc.clawTicketReward,
+        spinTickets: c.spinTickets + wc.spinTicketReward,
+        weekKey: curWeek,
+        claimedWeeklyChests: [...claimed, wc.points],
+      };
+    });
+  };
+
+  const handleClawGrabResult = (
+    childId: string,
+    plushie: PlushieItem,
+    isDuplicate: boolean,
+    usedCurrencyCost = 0
+  ) => {
+    updateChildById(childId, (c) => {
+      const nextTickets = usedCurrencyCost > 0 ? c.clawTickets || 0 : Math.max(0, (c.clawTickets || 0) - 1);
+      const nextCurrency = Math.max(0, c.currency - usedCurrencyCost) + (isDuplicate ? 6 : 0);
+      return {
+        ...c,
+        currency: nextCurrency,
+        totalEarned: c.totalEarned + (isDuplicate ? 6 : 0),
+        clawTickets: nextTickets,
+        collectedPlushies: Array.from(new Set([...(c.collectedPlushies || []), plushie.id])),
+      };
+    });
+  };
+
+  const handleDiscoverColor = (childId: string, colorKey: string) => {
+    updateChildById(childId, (c) => ({
+      ...c,
+      discoveredColors: Array.from(new Set([...(c.discoveredColors || []), colorKey])),
+    }));
   };
 
   const handleFeedPet = (childId: string) => {
@@ -716,6 +830,7 @@ export const App: React.FC = () => {
     earned: number
   ) => {
     const today = todayKey();
+    const curWeek = currentWeekKey();
     commitState((prev) => {
       const target = prev.children.find((c) => c.id === childId);
       return {
@@ -724,11 +839,16 @@ export const App: React.FC = () => {
           if (c.id !== childId) return c;
           const mission = ensureTodayMission(c.dailyMission);
           const st = c.subjectStats[subjectCredit];
+          const sameWeek = c.weekKey === curWeek;
           return {
             ...c,
             currency: c.currency + earned,
             totalEarned: c.totalEarned + earned,
             lastStudyDate: today,
+            clawTickets: (c.clawTickets || 0) + (correct >= 4 ? 1 : 0),
+            weekKey: curWeek,
+            weeklyActivityPoints: (sameWeek ? c.weeklyActivityPoints || 0 : 0) + correct * 2,
+            claimedWeeklyChests: sameWeek ? c.claimedWeeklyChests || [] : [],
             pet: { ...c.pet, food: c.pet.food + Math.floor(correct / 4) },
             subjectStats: {
               ...c.subjectStats,
@@ -824,6 +944,7 @@ export const App: React.FC = () => {
           onOpenBalance={() => setScreen({ view: 'balance', childId: activeChild.id })}
           onOpenHoneycomb={() => setScreen({ view: 'honeycomb', childId: activeChild.id })}
           onOpenThinkingMath={() => setScreen({ view: 'thinking-math', childId: activeChild.id })}
+          onOpenPracticeLab={() => setScreen({ view: 'practice-lab', childId: activeChild.id })}
           onOpenEnglishStudio={() => setScreen({ view: 'english-studio', childId: activeChild.id })}
           onOpenDiscovery={() => setScreen({ view: 'discovery', childId: activeChild.id })}
           onOpenArcade={() => setScreen({ view: 'arcade', childId: activeChild.id })}
@@ -833,6 +954,9 @@ export const App: React.FC = () => {
           onOpenCoop={() => setScreen({ view: 'coop' })}
           onRedeemReward={(r) => handleRedeemReward(activeChild, r)}
           onClaimDailyChest={() => handleClaimDailyChest(activeChild.id)}
+          onClaimTimeMilestone={(ms) => handleClaimTimeMilestone(activeChild.id, ms)}
+          onClaimWeeklyChest={(wc) => handleClaimWeeklyChest(activeChild.id, wc)}
+          onClawGrabResult={(pl, dup, cost) => handleClawGrabResult(activeChild.id, pl, dup, cost)}
           onFeedPet={() => handleFeedPet(activeChild.id)}
           onSwitchPetSpecies={(speciesId, defaultName) =>
             updateChildById(activeChild.id, (c) => ({
@@ -892,6 +1016,34 @@ export const App: React.FC = () => {
           onAwardLearning={(correct, total, earned) =>
             handleGenericLabAward(activeChild.id, 'thinking-math', 'math', correct, total, earned)
           }
+        />
+      )}
+
+      {screen.view === 'practice-lab' && activeChild && (
+        <PracticeSkillsLab
+          child={activeChild}
+          soundEnabled={familyState.soundEnabled}
+          onBack={() => setScreen({ view: 'dashboard', childId: activeChild.id })}
+          onAwardLearning={(correct, total, earned) =>
+            handleGenericLabAward(activeChild.id, 'practice-lab', 'lifeskills', correct, total, earned)
+          }
+        />
+      )}
+
+      {screen.view === 'folk-games' && activeChild && (
+        <FolkGamesStudio
+          child={activeChild}
+          soundEnabled={familyState.soundEnabled}
+          onBack={() => setScreen({ view: 'dashboard', childId: activeChild.id })}
+        />
+      )}
+
+      {screen.view === 'music-color' && activeChild && (
+        <MusicColorLab
+          child={activeChild}
+          soundEnabled={familyState.soundEnabled}
+          onBack={() => setScreen({ view: 'dashboard', childId: activeChild.id })}
+          onDiscoverColor={(key) => handleDiscoverColor(activeChild.id, key)}
         />
       )}
 

@@ -18,78 +18,78 @@ export function generateHoneycombStage(track: AgeTrack, seed = 0): HoneycombPuzz
   const rand = (n: number, salt: number) => ((seed * 17 + salt * 31 + 13) % n + n) % n;
 
   if (track === 'age6') {
-    // 1–3: Sâu bướm thứ tự số
+    // 1–3: Sâu bướm đếm thứ tự số 1..10 (Tiền tiểu học 5 tuổi)
     for (let i = 0; i < 3; i++) {
-      const start = 2 + rand(12, i + 1);
-      const step = i === 2 ? 2 : 1;
+      const start = 1 + rand(6, i + 1); // 1..6 so max value <= 10!
       const missingPos = 1 + (i % 3);
       const seq: (number | null)[] = [0, 1, 2, 3, 4].map((k) =>
-        k === missingPos ? null : start + k * step
+        k === missingPos ? null : start + k
       );
-      const ans = start + missingPos * step;
+      const ans = start + missingPos;
       puzzles.push({
         id: `hc6-seq-${i}-${seed}`,
-        topic: 'Sâu bướm dãy số',
+        topic: 'Sâu bướm đếm số 1–10',
         prompt: 'Điền số còn thiếu trên thân bạn Sâu Bướm nhé!',
         sequence: seq,
         answer: ans,
-        hint: step === 1 ? 'Các số tăng dần thêm 1 đơn vị từ trái sang phải.' : 'Các số nhảy cách thêm 2 đơn vị mỗi bước!',
-        solution: `Quy luật cộng thêm ${step} → số cần điền là ${ans}.`,
+        hint: 'Con đếm tăng dần từng số một: 1, 2, 3... đến 10 nhé!',
+        solution: `Đếm lần lượt từng bước +1 → số còn thiếu là ${ans}.`,
       });
     }
 
-    // 4–6: Cộng trừ nhanh không đoán mò
+    // 4–6: Cộng trừ nhẹ trong phạm vi 10 (có hình Emoji đếm trực tiếp!)
+    const emojis = ['🍓', '🌸', '⭐'];
     for (let i = 0; i < 3; i++) {
-      const a = 5 + rand(10, i + 10);
-      const b = 3 + rand(8, i + 20);
       const isSub = i === 1;
-      const big = a + b;
-      const ans = isSub ? a : a + b;
+      const a = isSub ? 4 + rand(5, i + 10) : 2 + rand(4, i + 10);
+      const b = isSub ? 1 + rand(Math.min(3, a - 1), i + 20) : 1 + rand(Math.min(4, 10 - a), i + 20);
+      const ans = isSub ? a - b : a + b;
+      const em = emojis[i];
       puzzles.push({
         id: `hc6-calc-${i}-${seed}`,
-        topic: isSub ? 'Phép trừ nhanh' : 'Phép cộng nhanh',
-        prompt: isSub ? `Tính kết quả: ${big} − ${b} = ?` : `Tính kết quả: ${a} + ${b} = ?`,
-        visualBadge: isSub ? '➖' : '➕',
+        topic: isSub ? 'Trừ nhẹ trong 10' : 'Cộng vui trong 10',
+        prompt: isSub ? `Tính: ${a} − ${b} = ?` : `Đếm gộp: ${a} + ${b} = ?`,
+        visualBadge: isSub ? `${em.repeat(a)}  (bớt ${b})` : `${em.repeat(a)}  +  ${em.repeat(b)}`,
         answer: ans,
-        hint: isSub ? `Lấy ${big} bớt đi ${b} đơn vị.` : `Đếm thêm ${b} bắt đầu từ ${a}.`,
-        solution: isSub ? `${big} − ${b} = ${ans}.` : `${a} + ${b} = ${ans}.`,
+        hint: isSub ? `Xòe ${a} ngón tay rồi gập bớt ${b} ngón lại nhé!` : `Con đếm hết số hình ở trên nhé!`,
+        solution: isSub ? `${a} − ${b} = ${ans}.` : `${a} + ${b} = ${ans}.`,
       });
     }
 
-    // 7–9: Tìm số bí ẩn trong ô trống (? + b = c)
+    // 7–9: Tách gộp số nhỏ trong phạm vi 5..9 (? + b = total)
     for (let i = 0; i < 3; i++) {
-      const ans = 2 + rand(9, i + 30);
-      const b = 3 + rand(8, i + 40);
-      const total = ans + b;
+      const ans = 1 + rand(4, i + 30); // 1..4
+      const b = 1 + rand(4, i + 40); // 1..4
+      const total = ans + b; // <= 8
       puzzles.push({
         id: `hc6-miss-${i}-${seed}`,
-        topic: 'Tìm số bí ẩn',
-        prompt: `Số nào điền vào ô trống?   ? + ${b} = ${total}`,
-        visualBadge: '🔍',
+        topic: 'Tách gộp trong 10',
+        prompt: `Số mấy cộng ${b} bằng ${total}?   (? + ${b} = ${total})`,
+        visualBadge: '🌸'.repeat(total),
         answer: ans,
-        hint: `Nghĩ xem mấy cộng với ${b} thì bằng ${total} (hoặc lấy ${total} − ${b}).`,
-        solution: `${total} − ${b} = ${ans}, vậy ${ans} + ${b} = ${total}!`,
+        hint: `Có ${total} bông hoa, đếm từ ${b} thêm mấy nữa để đủ ${total} nhé!`,
+        solution: `${ans} + ${b} = ${total}, vậy điền số ${ans}!`,
       });
     }
 
-    // 10–12: Toán đố 1 bước
+    // 10–12: Toán đố 1 câu siêu ngắn trong phạm vi 10
     const storyItems = [
-      { item: 'quả dâu', emoji: '🍓', a: 6 + rand(6, 51), b: 4 + rand(5, 52), mode: 'add' as const },
-      { item: 'bông hoa', emoji: '🌸', a: 14 + rand(5, 53), b: 5 + rand(4, 54), mode: 'sub' as const },
-      { item: 'viên kẹo', emoji: '🍬', a: 7 + rand(6, 55), b: 6 + rand(4, 56), mode: 'add' as const },
+      { item: 'quả dâu', emoji: '🍓', a: 2 + rand(4, 51), b: 1 + rand(3, 52), mode: 'add' as const },
+      { item: 'bông hoa', emoji: '🌸', a: 5 + rand(4, 53), b: 1 + rand(3, 54), mode: 'sub' as const },
+      { item: 'viên kẹo', emoji: '🍬', a: 3 + rand(3, 55), b: 1 + rand(3, 56), mode: 'add' as const },
     ];
     storyItems.forEach((st, i) => {
       const ans = st.mode === 'add' ? st.a + st.b : st.a - st.b;
       puzzles.push({
         id: `hc6-word-${i}-${seed}`,
-        topic: 'Toán đố tư duy',
+        topic: 'Toán đố 5 tuổi',
         prompt:
           st.mode === 'add'
-            ? `Công chúa có ${st.a} ${st.item}, được tặng thêm ${st.b} ${st.item}. Hỏi có tất cả bao nhiêu ${st.item}?`
-            : `Trong giỏ có ${st.a} ${st.item}, bé chia cho bạn ${st.b} ${st.item}. Hỏi còn lại bao nhiêu ${st.item}?`,
-        visualBadge: st.emoji,
+            ? `Công chúa có ${st.a} ${st.item}, thêm ${st.b} cái nữa. Tất cả có mấy cái?`
+            : `Trong giỏ có ${st.a} ${st.item}, tặng bạn ${st.b} cái. Còn lại mấy cái?`,
+        visualBadge: st.mode === 'add' ? `${st.emoji.repeat(st.a)} + ${st.emoji.repeat(st.b)}` : st.emoji.repeat(st.a),
         answer: ans,
-        hint: st.mode === 'add' ? 'Có "thêm" và "tất cả" → dùng phép CỘNG!' : 'Có "chia đi" và "còn lại" → dùng phép TRỪ!',
+        hint: st.mode === 'add' ? 'Đếm gộp tất cả lại nhé!' : `Có ${st.a}, bớt đi ${st.b} cái!`,
         solution: st.mode === 'add' ? `${st.a} + ${st.b} = ${ans} (${st.item}).` : `${st.a} − ${st.b} = ${ans} (${st.item}).`,
       });
     });
@@ -238,17 +238,17 @@ export interface UnscrambleWord {
 }
 
 export const UNSCRAMBLE_WORDS: UnscrambleWord[] = [
-  // Age 6
-  { id: 'us-1', word: 'CAT', lang: 'en', emoji: '🐱', hint: 'Con mèo trong tiếng Anh', track: 'age6' },
-  { id: 'us-2', word: 'DOG', lang: 'en', emoji: '🐶', hint: 'Con chó trong tiếng Anh', track: 'age6' },
-  { id: 'us-3', word: 'SUN', lang: 'en', emoji: '☀️', hint: 'Mặt Trời trong tiếng Anh', track: 'age6' },
-  { id: 'us-4', word: 'STAR', lang: 'en', emoji: '⭐', hint: 'Ngôi sao trong tiếng Anh', track: 'age6' },
-  { id: 'us-5', word: 'PINK', lang: 'en', emoji: '🩷', hint: 'Màu hồng trong tiếng Anh', track: 'age6' },
-  { id: 'us-6', word: 'CAKE', lang: 'en', emoji: '🎂', hint: 'Bánh kem trong tiếng Anh', track: 'age6' },
-  { id: 'us-7', word: 'FISH', lang: 'en', emoji: '🐟', hint: 'Con cá trong tiếng Anh', track: 'age6' },
-  { id: 'us-8', word: 'MILK', lang: 'en', emoji: '🥛', hint: 'Sữa trong tiếng Anh', track: 'age6' },
-  { id: 'us-9', word: 'BOOK', lang: 'en', emoji: '📖', hint: 'Quyển sách trong tiếng Anh', track: 'age6' },
-  { id: 'us-10', word: 'APPLE', lang: 'en', emoji: '🍎', hint: 'Quả táo trong tiếng Anh', track: 'age6' },
+  // Age 5 (Tiền tiểu học — từ siêu ngắn 3 chữ cái!)
+  { id: 'us-1', word: 'CAT', lang: 'en', emoji: '🐱', hint: 'Con mèo trong tiếng Anh (3 chữ)', track: 'age6' },
+  { id: 'us-2', word: 'DOG', lang: 'en', emoji: '🐶', hint: 'Con chó trong tiếng Anh (3 chữ)', track: 'age6' },
+  { id: 'us-3', word: 'SUN', lang: 'en', emoji: '☀️', hint: 'Mặt Trời trong tiếng Anh (3 chữ)', track: 'age6' },
+  { id: 'us-4', word: 'BEE', lang: 'en', emoji: '🐝', hint: 'Con ong trong tiếng Anh (3 chữ)', track: 'age6' },
+  { id: 'us-5', word: 'PIG', lang: 'en', emoji: '🐷', hint: 'Con lợn trong tiếng Anh (3 chữ)', track: 'age6' },
+  { id: 'us-6', word: 'COW', lang: 'en', emoji: '🐮', hint: 'Con bò trong tiếng Anh (3 chữ)', track: 'age6' },
+  { id: 'us-7', word: 'HAT', lang: 'en', emoji: '👒', hint: 'Cái mũ trong tiếng Anh (3 chữ)', track: 'age6' },
+  { id: 'us-8', word: 'RED', lang: 'en', emoji: '❤️', hint: 'Màu đỏ trong tiếng Anh (3 chữ)', track: 'age6' },
+  { id: 'us-9', word: 'ONE', lang: 'en', emoji: '1️⃣', hint: 'Số 1 trong tiếng Anh (3 chữ)', track: 'age6' },
+  { id: 'us-10', word: 'TWO', lang: 'en', emoji: '2️⃣', hint: 'Số 2 trong tiếng Anh (3 chữ)', track: 'age6' },
   // Grade 3
   { id: 'us-11', word: 'PLANET', lang: 'en', emoji: '🪐', hint: 'Hành tinh trong tiếng Anh', track: 'grade3' },
   { id: 'us-12', word: 'ROCKET', lang: 'en', emoji: '🚀', hint: 'Tên lửa trong tiếng Anh', track: 'grade3' },

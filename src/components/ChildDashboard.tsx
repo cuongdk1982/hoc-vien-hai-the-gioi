@@ -510,7 +510,11 @@ export const ChildDashboard: React.FC<ChildDashboardProps> = ({
               </div>
               <div className="practice-body">
                 <strong>🐝 Tổ Ong Tư Duy (Điền Số)</strong>
-                <small>Bàn phím số to chống đoán mò A/B/C/D • Dãy số, Tìm X, Rút về đơn vị!</small>
+                <small>
+                  {child.ageTrack === 'age6'
+                    ? 'Bàn phím số to 0–9 • Sâu bướm đếm 1–10, cộng trừ có hình & tách gộp vui!'
+                    : 'Bàn phím số to chống đoán mò A/B/C/D • Dãy số, Tìm X, Rút về đơn vị!'}
+                </small>
               </div>
             </button>
 
@@ -640,7 +644,7 @@ export const ChildDashboard: React.FC<ChildDashboardProps> = ({
                 </div>
                 <div className="practice-body">
                   <strong>⚖️ Cân Thăng Bằng &amp; So Sánh</strong>
-                  <small>Nhiều–ít, Cao–thấp, To–nhỏ, Dài–ngắn, Nặng–nhẹ trực quan cho bé 6 tuổi!</small>
+                  <small>Nhiều–ít, Cao–thấp, To–nhỏ, Dài–ngắn, Nặng–nhẹ trực quan cho bé 5 tuổi!</small>
                 </div>
               </button>
             )}

@@ -21,7 +21,7 @@ export const BILINGUAL_COMICS: BilingualComic[] = [
   {
     id: 'comic-tea-party',
     title: "Lily's Princess Tea Party",
-    subtitle: 'Tiệc trà của công chúa Lily (Lớp 1)',
+    subtitle: 'Tiệc trà của công chúa Lily (5 tuổi)',
     theme: 'princess',
     coverEmoji: '🫖',
     wordDict: {
@@ -98,7 +98,7 @@ export const BILINGUAL_COMICS: BilingualComic[] = [
   {
     id: 'comic-magic-star',
     title: 'Pip and the Magic Star',
-    subtitle: 'Chú chim Pip và Ngôi sao phép thuật (Lớp 1)',
+    subtitle: 'Chú chim Pip và Ngôi sao phép thuật (5 tuổi)',
     theme: 'princess',
     coverEmoji: '⭐',
     wordDict: {

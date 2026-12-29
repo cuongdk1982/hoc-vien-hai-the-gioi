@@ -889,17 +889,36 @@ export const LearningQuiz: React.FC<LearningQuizProps> = ({
                     else stateClass = 'opt-dim';
                   }
                   const letter = ['A', 'B', 'C', 'D'][optIdx] || '';
+                  const speakOption = () => {
+                    const plain = opt.replace(/[\p{Emoji_Presentation}\p{Extended_Pictographic}]/gu, '').trim();
+                    if (!plain) return;
+                    const isPureEnglish =
+                      subject === 'english' && /^[A-Za-z0-9\s!?.,'-]+$/.test(plain);
+                    speakText(plain, isPureEnglish ? 'en-US' : 'vi-VN', true);
+                  };
                   return (
-                    <button
-                      key={optIdx}
-                      id={`quiz-option-${optIdx}`}
-                      className={`quiz-option-btn ${stateClass}`}
-                      onClick={() => handleSelect(optIdx)}
-                      disabled={selected !== null || cooldownSec > 0}
-                    >
-                      <span className="option-badge">{letter}</span>
-                      <span className="option-text">{opt}</span>
-                    </button>
+                    <div key={optIdx} className="quiz-option-wrap">
+                      <button
+                        id={`quiz-option-${optIdx}`}
+                        className={`quiz-option-btn ${stateClass}`}
+                        onClick={() => handleSelect(optIdx)}
+                        disabled={selected !== null || cooldownSec > 0}
+                      >
+                        <span className="option-badge">{letter}</span>
+                        <span className="option-text">{opt}</span>
+                      </button>
+                      {child.ageTrack === 'age6' && (
+                        <button
+                          type="button"
+                          className="opt-speak-btn"
+                          onClick={speakOption}
+                          title={`Nghe đọc đáp án ${letter}`}
+                          aria-label={`Nghe đọc đáp án ${letter}: ${opt}`}
+                        >
+                          <Volume2 size={18} />
+                        </button>
+                      )}
+                    </div>
                   );
                 })}
               </div>

@@ -218,7 +218,7 @@ export const EnglishStudio: React.FC<EnglishStudioProps> = ({
                   </div>
                   <div className="story-book-info">
                     <span className="story-tag-chip">
-                      {comic.theme === 'princess' ? '👑 Lớp 1 • Dễ nghe' : '🚀 Lớp 3 • Giao tiếp'}
+                      {comic.theme === 'princess' ? '👑 5 tuổi • Dễ nghe' : '🚀 Lớp 3 • Giao tiếp'}
                     </span>
                     <h3>{comic.title}</h3>
                     <small>{comic.subtitle} • {comic.pages.length} trang</small>

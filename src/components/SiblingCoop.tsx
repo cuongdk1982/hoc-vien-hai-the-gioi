@@ -296,7 +296,7 @@ export const SiblingCoop: React.FC<SiblingCoopProps> = ({
       {arenaMode === 'tug' && (
         <section className="pk-stage-banner">
           <div className="pk-stage-top">
-            <span className="pk-side-label girl">👑 {girl.name} (Câu 6 tuổi)</span>
+            <span className="pk-side-label girl">👑 {girl.name} (Câu 5 tuổi)</span>
             <span className="pk-vs-pill">🪢 KÉO CO CÔNG BẰNG • Chạm mốc 5 để thắng!</span>
             <span className="pk-side-label boy">🚀 {boy.name} (Câu lớp 3)</span>
           </div>

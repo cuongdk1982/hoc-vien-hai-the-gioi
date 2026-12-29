@@ -649,7 +649,7 @@ export const ParentCorner: React.FC<ParentCornerProps> = ({
                         }))
                       }
                     >
-                      <option value="age6">Chương trình 6 tuổi (Tiền tiểu học / Lớp 1)</option>
+                      <option value="age6">Chương trình 5 tuổi (Tiền tiểu học)</option>
                       <option value="grade3">Chương trình 8–9 tuổi (Lớp 3)</option>
                     </select>
                   </label>
@@ -813,7 +813,7 @@ export const ParentCorner: React.FC<ParentCornerProps> = ({
                       onUpdateState((prev) => ({ ...prev, eyeTimerMinutes: Number(e.target.value) }))
                     }
                   >
-                    <option value={15}>15 phút (Khuyên dùng cho bé 6 tuổi)</option>
+                    <option value={15}>15 phút (Khuyên dùng cho bé 5 tuổi)</option>
                     <option value={20}>20 phút (Tiêu chuẩn)</option>
                     <option value={30}>30 phút</option>
                   </select>
@@ -955,7 +955,7 @@ export const ParentCorner: React.FC<ParentCornerProps> = ({
                       value={cqTrack}
                       onChange={(e) => setCqTrack(e.target.value as AgeTrack)}
                     >
-                      <option value="age6">Bé 6 tuổi (Tiền tiểu học / Lớp 1)</option>
+                      <option value="age6">Bé 5 tuổi (Tiền tiểu học)</option>
                       <option value="grade3">Bé 8–9 tuổi (Lớp 3)</option>
                     </select>
                   </label>
@@ -1053,7 +1053,7 @@ export const ParentCorner: React.FC<ParentCornerProps> = ({
                       <span className="shop-item-icon">{SUBJECT_META[q.subject]?.emoji || '📝'}</span>
                       <div className="reward-manage-info">
                         <strong>
-                          [{q.targetTrack === 'age6' ? '6 tuổi' : 'Lớp 3'}] {q.prompt}
+                          [{q.targetTrack === 'age6' ? '5 tuổi' : 'Lớp 3'}] {q.prompt}
                         </strong>
                         <small>
                           Đáp án đúng: <strong>{q.options[q.correctIndex]}</strong> • {q.explanation}

@@ -172,12 +172,12 @@ const GIRL_SCENARIOS: Omit<QuizQuestion, 'id' | 'subject'>[] = [
   },
   {
     sourceTag: 'Kỹ Năng Sống • Tự lập',
-    prompt: 'Buổi tối trước khi đi ngủ, bé lớp 1 nên tự làm việc nào giúp bố mẹ?',
+    prompt: 'Buổi tối trước khi đi ngủ, bé 5 tuổi nên tự làm việc nào giúp bố mẹ?',
     visualEmojis: ['🎒', '📚', '🌙'],
-    options: ['Xếp sách vở, hộp bút vào cặp sẵn sàng cho ngày mai', 'Vứt sách vở bừa khắp sàn', 'Chờ sáng mai cuống cuồng tìm cặp', 'Thức thật khuya xem tivi'],
+    options: ['Cất gọn đồ chơi, balô và quần áo vào đúng chỗ', 'Vứt đồ chơi bừa khắp sàn', 'Chờ sáng mai cuống cuồng tìm đồ', 'Thức thật khuya xem tivi'],
     correctIndex: 0,
-    hint: 'Chuẩn bị từ tối giúp buổi sáng đi học thật vui vẻ!',
-    explanation: 'Tự soạn cặp sách từ tối hôm trước là thói quen tự lập siêu giỏi của học sinh lớp 1!',
+    hint: 'Gọn gàng từ tối giúp buổi sáng đi học thật vui vẻ!',
+    explanation: 'Tự cất gọn đồ chơi và balô từ tối hôm trước là thói quen tự lập siêu giỏi của bé 5 tuổi!',
   },
   {
     sourceTag: 'Kỹ Năng Sống • Sức khỏe',
@@ -217,7 +217,7 @@ const GIRL_SCENARIOS: Omit<QuizQuestion, 'id' | 'subject'>[] = [
   },
   {
     sourceTag: 'Kỹ Năng Sống • Gia đình',
-    prompt: 'Khi bố mẹ đang bận nấu cơm, bé 6 tuổi có thể giúp việc gì an toàn?',
+    prompt: 'Khi bố mẹ đang bận nấu cơm, bé 5 tuổi có thể giúp việc gì an toàn?',
     visualEmojis: ['🍽️', '🏠', '💖'],
     options: ['Xếp đũa, khăn ăn lên bàn hoặc nhặt rau cùng mẹ', 'Tự bật bếp ga đun nước sôi', 'Dùng dao to thái thịt', 'Nghịch bật lửa trong bếp'],
     correctIndex: 0,
@@ -235,7 +235,7 @@ const GIRL_SCENARIOS: Omit<QuizQuestion, 'id' | 'subject'>[] = [
   },
   {
     sourceTag: 'Kỹ Năng Sống • Giấc ngủ',
-    prompt: 'Bé 6 tuổi nên đi ngủ vào khoảng mấy giờ tối để khỏe mạnh và cao lớn?',
+    prompt: 'Bé 5 tuổi nên đi ngủ vào khoảng mấy giờ tối để khỏe mạnh và cao lớn?',
     visualEmojis: ['🌙', '🛏️', '😴'],
     options: ['Khoảng 21 giờ (9 giờ tối)', '12 giờ đêm', '2 giờ sáng', 'Không cần ngủ'],
     correctIndex: 0,

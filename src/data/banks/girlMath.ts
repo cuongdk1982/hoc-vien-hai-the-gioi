@@ -16,354 +16,300 @@ const ITEMS = [
   { emoji: '👑', name: 'chiếc vương miện' },
 ];
 
-const GIRL_NAMES = ['Bông', 'Lan', 'Mai', 'An', 'Chi', 'Vy', 'Ngọc', 'Hà'];
+const GIRL_NAMES = ['Bông', 'Lan', 'Mai', 'An', 'Chi', 'Vy'];
 
 let cachedBank: QuizQuestion[] | null = null;
 
 /**
- * Generates a deterministic bank of 600+ unique Grade 1 / 6yo VioEdu-style Math questions
+ * Generates 550+ unique, gentle, visual Pre-Primary (5yo Tiền Tiểu Học) Math questions — strictly within 1..10!
  */
 export function getGirlMathBank(): QuizQuestion[] {
   if (cachedBank) return cachedBank;
   const bank: QuizQuestion[] = [];
   let seq = 1;
 
-  // 1. Visual Counting (72 unique questions: 12 items x 6 counts)
+  // 1. Visual Counting 1..10 (120 unique questions: 12 items x 10 numbers)
   for (let i = 0; i < ITEMS.length; i++) {
     const item = ITEMS[i];
-    for (const n of [4, 6, 8, 10, 12, 15]) {
-      const { options, correctIndex } = makeNumericOptions(n, 4, 1, 20);
+    for (let n = 1; n <= 10; n++) {
+      const { options, correctIndex } = makeNumericOptions(n, 3, 1, 10);
       bank.push({
         id: `gm-cnt-${seq++}`,
         subject: 'math',
-        sourceTag: 'VioEdu Lớp 1',
-        prompt: `Con hãy đếm xem có tất cả bao nhiêu ${item.name} nhé!`,
-        speechText: `Con hãy đếm xem có tất cả bao nhiêu ${item.name} nhé!`,
+        sourceTag: 'Toán 5 tuổi • Đếm số',
+        prompt: `Con đếm xem có mấy ${item.name} nhé!`,
+        speechText: `Con hãy chỉ tay đếm xem có mấy ${item.name} nhé!`,
         visualEmojis: Array(n).fill(item.emoji),
         options,
         correctIndex,
-        hint: `Chỉ tay đếm lần lượt từng ${item.name} từ 1 đến hết nhé!`,
-        explanation: `Đếm đúng ta có ${n} ${item.name}!`,
+        hint: `Con chỉ tay đếm từ 1 cho đến hết nhé!`,
+        explanation: `Đếm đúng ta có ${n} ${item.name}! Giỏi quá!`,
       });
     }
   }
 
-  // 2. Visual & Mental Addition within 20 (110 unique questions)
-  for (let a = 1; a <= 11; a++) {
+  // 2. Visual Addition strictly within 10 (100% with visualGroupA + visualGroupB!) (135 unique questions)
+  for (let a = 1; a <= 9; a++) {
     for (let b = 1; b <= 9; b++) {
-      if (a + b > 20) continue;
+      if (a + b > 10) continue;
       const ans = a + b;
-      const item = ITEMS[(a + b) % ITEMS.length];
-      const { options, correctIndex } = makeNumericOptions(ans, 4, 1, 22);
-      const showVisual = a <= 7 && b <= 6;
-      bank.push({
-        id: `gm-add-${seq++}`,
-        subject: 'math',
-        sourceTag: 'VioEdu Lớp 1',
-        prompt: `Tính phép cộng: ${a} + ${b} = ?`,
-        speechText: `${a} cộng ${b} bằng mấy nhỉ?`,
-        ...(showVisual
-          ? {
-              visualGroupA: Array(a).fill(item.emoji),
-              visualGroupB: Array(b).fill(item.emoji),
-              visualOperator: '+' as const,
-            }
-          : {}),
-        options,
-        correctIndex,
-        hint: `Bắt đầu từ ${a}, đếm thêm ${b} đơn vị nữa nhé!`,
-        explanation: `${a} + ${b} = ${ans}. Tuyệt vời quá!`,
-      });
+      // Create 3 playful themed variations per pair (45 pairs * 3 = 135)
+      for (let v = 0; v < 3; v++) {
+        const item = ITEMS[(a * 3 + b + v * 4) % ITEMS.length];
+        const { options, correctIndex } = makeNumericOptions(ans, 3, 1, 10);
+        bank.push({
+          id: `gm-add-${seq++}`,
+          subject: 'math',
+          sourceTag: 'Toán 5 tuổi • Cộng trong 10',
+          prompt: `Đếm gộp hai nhóm: ${a} + ${b} = ?`,
+          speechText: `${a} ${item.name} thêm ${b} ${item.name} nữa là mấy ${item.name} nhỉ?`,
+          visualGroupA: Array(a).fill(item.emoji),
+          visualGroupB: Array(b).fill(item.emoji),
+          visualOperator: '+',
+          options,
+          correctIndex,
+          hint: `Con đếm tất cả số ${item.name} ở cả hai ô nhé!`,
+          explanation: `${a} + ${b} = ${ans} ${item.name}! Tuyệt vời!`,
+        });
+      }
     }
   }
 
-  // 3. Subtraction within 20 (95 unique questions)
-  for (let a = 5; a <= 20; a++) {
-    for (let b = 1; b <= Math.min(9, a - 1); b += a > 12 ? 2 : 1) {
-      if (bank.length >= 280) break;
+  // 3. Gentle Subtraction strictly within 10 (with visual objects!) (90 unique questions)
+  for (let a = 2; a <= 10; a++) {
+    for (let b = 1; b < a; b++) {
       const ans = a - b;
-      const { options, correctIndex } = makeNumericOptions(ans, 4, 0, 20);
-      bank.push({
-        id: `gm-sub-${seq++}`,
-        subject: 'math',
-        sourceTag: 'VioEdu Lớp 1',
-        prompt: `Tính phép trừ: ${a} − ${b} = ?`,
-        speechText: `${a} trừ ${b} bằng mấy nào?`,
-        options,
-        correctIndex,
-        hint: `Có ${a}, bớt đi ${b} (đếm lùi ${b} bước) sẽ ra kết quả!`,
-        explanation: `${a} − ${b} = ${ans}. Chính xác rồi!`,
-      });
+      // Keep 2 themed variants for small pairs to reach ~90
+      const copies = a <= 7 ? 2 : 1;
+      for (let v = 0; v < copies; v++) {
+        if (bank.length >= 345) break;
+        const item = ITEMS[(a + b * 2 + v * 5) % ITEMS.length];
+        const { options, correctIndex } = makeNumericOptions(ans, 3, 0, 10);
+        bank.push({
+          id: `gm-sub-${seq++}`,
+          subject: 'math',
+          sourceTag: 'Toán 5 tuổi • Trừ trong 10',
+          prompt: `Có ${a} ${item.name}, bớt đi ${b} cái. Còn lại mấy cái? (${a} − ${b} = ?)`,
+          speechText: `Có ${a} ${item.name}, bớt đi ${b} cái, hỏi còn lại mấy cái nhỉ?`,
+          visualGroupA: Array(a).fill(item.emoji),
+          visualGroupB: Array(b).fill(item.emoji),
+          visualOperator: '-',
+          options,
+          correctIndex,
+          hint: `Xòe ${a} ngón tay rồi gập bớt ${b} ngón tay lại nhé!`,
+          explanation: `${a} − ${b} = ${ans}. Chính xác rồi!`,
+        });
+      }
     }
   }
 
-  // 4. Fill missing number in VioEdu style: ? + b = c or a - ? = c (60 unique questions)
-  for (let x = 1; x <= 10; x++) {
-    for (const b of [2, 4, 6]) {
-      const sum = x + b;
-      const { options, correctIndex } = makeNumericOptions(x, 4, 0, 18);
-      bank.push({
-        id: `gm-miss-add-${seq++}`,
-        subject: 'math',
-        sourceTag: 'VioEdu Lớp 1',
-        prompt: `Điền số thích hợp vào ô trống: ___ + ${b} = ${sum}`,
-        speechText: `Số mấy cộng ${b} bằng ${sum} nhỉ?`,
-        options,
-        correctIndex,
-        hint: `Lấy ${sum} trừ đi ${b} sẽ tìm được số trong ô trống!`,
-        explanation: `Vì ${x} + ${b} = ${sum} nên số cần điền là ${x}!`,
-      });
-    }
-    for (const diff of [1, 3, 5]) {
-      const a = x + diff;
-      const { options, correctIndex } = makeNumericOptions(x, 4, 0, 18);
-      bank.push({
-        id: `gm-miss-sub-${seq++}`,
-        subject: 'math',
-        sourceTag: 'VioEdu Lớp 1',
-        prompt: `Điền số thích hợp vào ô trống: ${a} − ___ = ${diff}`,
-        speechText: `${a} trừ mấy bằng ${diff} nhỉ?`,
-        options,
-        correctIndex,
-        hint: `Lấy ${a} trừ ${diff} là ra số cần tìm!`,
-        explanation: `Vì ${a} − ${x} = ${diff} nên số cần điền là ${x}!`,
-      });
-    }
-  }
-
-  // 5. Compare expressions & numbers (VioEdu classic: a + b ___ c) (65 unique questions)
-  for (let i = 0; i < 65; i++) {
-    const a = (i % 9) + 2;
-    const b = ((i * 3) % 8) + 1;
-    const sum = a + b;
-    const offset = (i % 3) - 1; // -1, 0, +1
-    const rhs = Math.max(1, sum + offset * ((i % 2) + 1));
-    const ans = sum > rhs ? '>' : sum < rhs ? '<' : '=';
-    const opts = ['>', '<', '='];
+  // 4. Compare two small numbers 1..10 (with visual emoji groups!) (60 unique questions)
+  for (let i = 0; i < 60; i++) {
+    const a = (i % 9) + 1;
+    const b = i % 5 === 0 ? a : ((i * 3 + 2) % 9) + 1;
+    const item = ITEMS[i % ITEMS.length];
+    const ans = a > b ? '>' : a < b ? '<' : '=';
+    const opts = ['> (Lớn hơn)', '< (Bé hơn)', '= (Bằng nhau)'];
+    const correctIndex = ans === '>' ? 0 : ans === '<' ? 1 : 2;
     bank.push({
       id: `gm-cmp-${seq++}`,
       subject: 'math',
-      sourceTag: 'VioEdu Lớp 1',
-      prompt: `Chọn dấu thích hợp: ${a} + ${b}  ___  ${rhs}`,
-      speechText: `So sánh ${a} cộng ${b} với số ${rhs}, chọn dấu lớn hơn, bé hơn hay bằng?`,
+      sourceTag: 'Toán 5 tuổi • So sánh',
+      prompt: `So sánh hai số: ${a}  ___  ${b}`,
+      speechText: `Số ${a} lớn hơn, bé hơn hay bằng số ${b} nhỉ?`,
+      visualGroupA: Array(a).fill(item.emoji),
+      visualGroupB: Array(b).fill(item.emoji),
+      visualOperator: '?',
       options: opts,
-      correctIndex: opts.indexOf(ans),
-      hint: `Tính ${a} + ${b} = ${sum} trước, rồi so sánh ${sum} với ${rhs} nhé!`,
-      explanation: `Vì ${a} + ${b} = ${sum} và ${sum} ${ans} ${rhs} nên điền dấu "${ans}"!`,
+      correctIndex,
+      hint: `Nhìn xem bên nào có nhiều ${item.name} hơn nhé!`,
+      explanation:
+        ans === '='
+          ? `Cả hai bên đều có ${a} nên ${a} = ${b}!`
+          : ans === '>'
+          ? `Số ${a} nhiều hơn số ${b} nên ${a} > ${b}!`
+          : `Số ${a} ít hơn số ${b} nên ${a} < ${b}!`,
     });
   }
 
-  // 6. Tens & Ones / Number structure & Round tens (VioEdu Grade 1 Semester 2) (60 unique questions)
-  for (let tens = 1; tens <= 9; tens++) {
-    for (const ones of [0, 2, 5, 7, 9]) {
-      const num = tens * 10 + ones;
-      const { options, correctIndex } = makeNumericOptions(num, 12, 10, 99);
+  // 5. Counting Order: Next / Previous number within 1..10 (48 unique questions)
+  for (let n = 1; n <= 9; n++) {
+    for (let v = 0; v < 3; v++) {
+      const ans = n + 1;
+      const { options, correctIndex } = makeNumericOptions(ans, 3, 1, 10);
+      const seqStr = n >= 2 ? `${n - 1}, ${n}, ___` : `${n}, ___`;
       bank.push({
-        id: `gm-place-${seq++}`,
+        id: `gm-next-${seq++}`,
         subject: 'math',
-        sourceTag: 'VioEdu Lớp 1',
-        prompt: `Số gồm ${tens} chục và ${ones} đơn vị là số nào?`,
-        speechText: `Số gồm ${tens} chục và ${ones} đơn vị là số mấy nhỉ?`,
+        sourceTag: 'Toán 5 tuổi • Thứ tự số',
+        prompt: v === 0 ? `Đếm tiếp nhé: ${seqStr}` : `Số đứng ngay SAU số ${n} là số mấy?`,
+        speechText: `Số đứng ngay sau số ${n} là số mấy nhỉ?`,
+        visualEmojis: ['🐛'],
         options,
         correctIndex,
-        hint: `Hàng chục viết trước (${tens}), hàng đơn vị viết sau (${ones})!`,
-        explanation: `${tens} chục và ${ones} đơn vị ghép thành số ${num}!`,
+        hint: `Con đếm từ 1: 1, 2, 3... xem sau số ${n} là số mấy nhé!`,
+        explanation: `Ngay sau số ${n} là số ${ans}!`,
       });
     }
   }
-  // Round tens arithmetic: 20 + 30, 70 - 40...
-  for (let t1 = 1; t1 <= 5; t1++) {
-    for (let t2 = 1; t2 <= 3; t2++) {
-      const a = t1 * 10;
-      const b = t2 * 10;
-      const ans = a + b;
-      const opts = shuffle([ans, ans + 10, Math.max(10, ans - 10), ans + 20]).map(String);
+  for (let n = 2; n <= 10; n++) {
+    for (let v = 0; v < 2; v++) {
+      const ans = n - 1;
+      const { options, correctIndex } = makeNumericOptions(ans, 3, 1, 10);
       bank.push({
-        id: `gm-rten-${seq++}`,
+        id: `gm-prev-${seq++}`,
         subject: 'math',
-        sourceTag: 'VioEdu Lớp 1',
-        prompt: `Tính nhẩm số tròn chục: ${a} + ${b} = ?`,
-        speechText: `${a} cộng ${b} bằng mấy chục nhỉ?`,
-        options: opts,
-        correctIndex: opts.indexOf(String(ans)),
-        hint: `${t1} chục + ${t2} chục = ${t1 + t2} chục!`,
-        explanation: `${a} + ${b} = ${ans}!`,
+        sourceTag: 'Toán 5 tuổi • Thứ tự số',
+        prompt: `Số đứng ngay TRƯỚC số ${n} là số mấy?`,
+        speechText: `Số đứng ngay trước số ${n} là số mấy nhỉ?`,
+        visualEmojis: ['🔢'],
+        options,
+        correctIndex,
+        hint: `Lùi lại 1 số trước số ${n} nhé!`,
+        explanation: `Đứng ngay trước số ${n} là số ${ans}!`,
       });
     }
   }
 
-  // 7. Two-step chains within 20: a + b - c (40 unique questions)
-  for (let i = 0; i < 40; i++) {
-    const a = (i % 7) + 4;
-    const b = ((i * 2) % 6) + 2;
-    const c = (i % 5) + 1;
-    const ans = a + b - c;
-    const { options, correctIndex } = makeNumericOptions(ans, 4, 1, 22);
-    bank.push({
-      id: `gm-chain-${seq++}`,
-      subject: 'math',
-      sourceTag: 'VioEdu Lớp 1',
-      prompt: `Tính theo thứ tự từ trái sang phải: ${a} + ${b} − ${c} = ?`,
-      speechText: `${a} cộng ${b} trừ ${c} bằng mấy nhỉ?`,
-      options,
-      correctIndex,
-      hint: `Tính ${a} + ${b} = ${a + b} trước, rồi trừ tiếp đi ${c}!`,
-      explanation: `${a} + ${b} = ${a + b}, rồi ${a + b} − ${c} = ${ans}!`,
-    });
+  // 6. Number Split & Combine within 3..10 (Tách gộp số chuẩn tiền tiểu học) (45 unique questions)
+  for (let total = 3; total <= 10; total++) {
+    for (let partA = 1; partA < total; partA++) {
+      if (bank.length >= 498) break;
+      const partB = total - partA;
+      const item = ITEMS[(total + partA) % ITEMS.length];
+      const { options, correctIndex } = makeNumericOptions(partB, 3, 1, 9);
+      bank.push({
+        id: `gm-split-${seq++}`,
+        subject: 'math',
+        sourceTag: 'Toán 5 tuổi • Tách gộp số',
+        prompt: `Số ${total} gồm ${partA} và mấy?`,
+        speechText: `Có ${total} ${item.name}, tách ra ${partA} cái thì còn mấy cái nhỉ?`,
+        visualEmojis: Array(total).fill(item.emoji),
+        options,
+        correctIndex,
+        hint: `Đếm từ ${partA} thêm mấy nữa để đủ ${total} nhé!`,
+        explanation: `Số ${total} gồm ${partA} và ${partB} (vì ${partA} + ${partB} = ${total})!`,
+      });
+    }
   }
 
-  // 8. Before / After & Largest / Smallest in set (40 unique questions)
-  for (let base = 5; base <= 44; base += 2) {
-    const askAfter = base % 4 === 1;
-    const ans = askAfter ? base + 1 : base - 1;
-    const { options, correctIndex } = makeNumericOptions(ans, 4, 1, 50);
-    bank.push({
-      id: `gm-ba-${seq++}`,
-      subject: 'math',
-      sourceTag: 'VioEdu Lớp 1',
-      prompt: askAfter
-        ? `Số liền SAU của số ${base} là số mấy?`
-        : `Số liền TRƯỚC của số ${base} là số mấy?`,
-      speechText: askAfter
-        ? `Số liền sau của số ${base} là số mấy?`
-        : `Số liền trước của số ${base} là số mấy?`,
-      options,
-      correctIndex,
-      hint: askAfter ? `Thêm 1 vào số ${base}!` : `Bớt 1 từ số ${base}!`,
-      explanation: askAfter ? `Số liền sau của ${base} là ${ans}.` : `Số liền trước của ${base} là ${ans}.`,
-    });
-  }
-  for (let i = 0; i < 20; i++) {
-    const nums = [12 + i, 5 + i * 2, 28 + i, 9 + i];
+  // 7. Largest / Smallest among 3 small numbers 1..10 (24 unique questions)
+  for (let i = 0; i < 24; i++) {
+    const a = (i % 7) + 1;
+    const b = ((i + 3) % 8) + 2;
+    const c = ((i + 5) % 9) + 1;
+    const set = Array.from(new Set([a, b, c]));
+    while (set.length < 3) set.push(((set[set.length - 1] + 2) % 9) + 1);
     const askMax = i % 2 === 0;
-    const ans = askMax ? Math.max(...nums) : Math.min(...nums);
-    const opts = shuffle(Array.from(new Set(nums))).map(String);
-    if (opts.length === 4) {
-      bank.push({
-        id: `gm-ext-${seq++}`,
-        subject: 'math',
-        sourceTag: 'VioEdu Lớp 1',
-        prompt: askMax
-          ? `Tìm số LỚN NHẤT trong các số sau: ${nums.join(', ')}`
-          : `Tìm số BÉ NHẤT trong các số sau: ${nums.join(', ')}`,
-        speechText: askMax
-          ? `Tìm số lớn nhất trong 4 số dưới đây nhé!`
-          : `Tìm số bé nhất trong 4 số dưới đây nhé!`,
-        options: opts,
-        correctIndex: opts.indexOf(String(ans)),
-        hint: 'So sánh chữ số hàng chục trước, rồi đến hàng đơn vị nhé!',
-        explanation: `Số ${askMax ? 'lớn nhất' : 'bé nhất'} là ${ans}!`,
-      });
-    }
-  }
-
-  // 9. Shapes, Measurement (cm), and Clocks (36 unique questions)
-  const shapes: Array<{ key: 'circle' | 'square' | 'triangle' | 'rectangle' | 'star' | 'heart'; name: string }> = [
-    { key: 'circle', name: 'Hình tròn' },
-    { key: 'square', name: 'Hình vuông' },
-    { key: 'triangle', name: 'Hình tam giác' },
-    { key: 'rectangle', name: 'Hình chữ nhật' },
-    { key: 'star', name: 'Hình ngôi sao' },
-    { key: 'heart', name: 'Hình trái tim' },
-  ];
-  for (const s of shapes) {
-    const wrong = shuffle(shapes.filter((x) => x.key !== s.key)).slice(0, 3);
-    const opts = shuffle([s.name, ...wrong.map((w) => w.name)]);
+    const ans = askMax ? Math.max(...set) : Math.min(...set);
+    const opts = shuffle(set).map(String);
     bank.push({
-      id: `gm-shp-${seq++}`,
+      id: `gm-ext-${seq++}`,
       subject: 'math',
-      sourceTag: 'VioEdu Lớp 1',
-      prompt: 'Con nhìn xem đây là hình gì nhé?',
-      speechText: 'Con nhìn xem đây là hình gì nhé?',
-      shapeVisual: s.key,
+      sourceTag: 'Toán 5 tuổi • So sánh',
+      prompt: askMax
+        ? `Trong 3 số (${set.join(', ')}), số nào LỚN NHẤT?`
+        : `Trong 3 số (${set.join(', ')}), số nào BÉ NHẤT?`,
+      speechText: askMax
+        ? `Trong ba số dưới đây, số nào lớn nhất nhỉ?`
+        : `Trong ba số dưới đây, số nào bé nhất nhỉ?`,
       options: opts,
-      correctIndex: opts.indexOf(s.name),
-      hint: 'Quan sát kỹ các cạnh và hình dáng của hình nhé!',
-      explanation: `Đúng rồi, đây là ${s.name}!`,
+      correctIndex: opts.indexOf(String(ans)),
+      hint: askMax ? 'Số lớn nhất đứng xa nhất khi đếm từ 1 đến 10!' : 'Số bé nhất đứng gần số 1 nhất!',
+      explanation: askMax ? `Số lớn nhất là ${ans}!` : `Số bé nhất là ${ans}!`,
     });
   }
-  // Whole hours (1..12) & half hours (1..12)
-  for (let hr = 1; hr <= 12; hr++) {
-    const { options, correctIndex } = makeNumericOptions(hr, 4, 1, 12, ' giờ');
+
+  // 8. Basic Shapes with SVG visual (18 unique questions)
+  const SHAPES: Array<{
+    key: 'circle' | 'square' | 'triangle' | 'rectangle' | 'star' | 'heart';
+    name: string;
+    clue: string;
+    example: string;
+  }> = [
+    { key: 'circle', name: 'Hình tròn', clue: 'tròn xoe và lăn được như quả bóng', example: 'Mặt đồng hồ, bánh xe' },
+    { key: 'square', name: 'Hình vuông', clue: 'có 4 cạnh bằng nhau xinh xắn', example: 'Chiếc khăn tay, ô bàn cờ' },
+    { key: 'triangle', name: 'Hình tam giác', clue: 'có 3 cạnh và 3 góc nhọn', example: 'Mái nhà, lá cờ nhỏ' },
+    { key: 'rectangle', name: 'Hình chữ nhật', clue: 'có 2 cạnh dài và 2 cạnh ngắn', example: 'Quyển vở, cánh cửa' },
+    { key: 'star', name: 'Hình ngôi sao', clue: 'có 5 cánh lấp lánh trên bầu trời', example: 'Ngôi sao trên lá cờ Việt Nam' },
+    { key: 'heart', name: 'Hình trái tim', clue: 'biểu tượng của tình yêu thương', example: 'Trái tim yêu bố mẹ' },
+  ];
+  for (const sh of SHAPES) {
+    const others = shuffle(SHAPES.filter((x) => x.key !== sh.key).map((x) => x.name)).slice(0, 3);
+    const opts = shuffle([sh.name, ...others]);
+    bank.push({
+      id: `gm-shape-${seq++}`,
+      subject: 'math',
+      sourceTag: 'Toán 5 tuổi • Hình học',
+      prompt: 'Hình bên dưới là hình gì nhỉ?',
+      speechText: 'Con nhìn hình vẽ và chọn tên hình đúng nhé!',
+      shapeVisual: sh.key,
+      options: opts,
+      correctIndex: opts.indexOf(sh.name),
+      hint: `Hình này ${sh.clue}!`,
+      explanation: `Đó là ${sh.name} (giống ${sh.example})!`,
+    });
+    const opts2 = shuffle([sh.name, ...others]);
+    bank.push({
+      id: `gm-shape-ex-${seq++}`,
+      subject: 'math',
+      sourceTag: 'Toán 5 tuổi • Hình học',
+      prompt: `${sh.example} có dạng hình gì?`,
+      speechText: `${sh.example} có dạng hình gì nhỉ?`,
+      shapeVisual: sh.key,
+      options: opts2,
+      correctIndex: opts2.indexOf(sh.name),
+      hint: `Nhìn hình minh họa ở trên nhé!`,
+      explanation: `${sh.example} có dạng ${sh.name}!`,
+    });
+  }
+
+  // 9. Telling Whole Hours with SVG Clock (12 unique questions)
+  for (let h = 1; h <= 12; h++) {
+    const fake1 = (h % 12) + 1;
+    const fake2 = ((h + 2) % 12) + 1;
+    const fake3 = ((h + 5) % 12) + 1;
+    const opts = shuffle([`${h} giờ`, `${fake1} giờ`, `${fake2} giờ`, `${fake3} giờ`]);
     bank.push({
       id: `gm-clk-${seq++}`,
       subject: 'math',
-      sourceTag: 'VioEdu Lớp 1',
-      prompt: 'Đồng hồ đang chỉ mấy giờ đúng?',
-      speechText: 'Con nhìn đồng hồ xem đang là mấy giờ đúng nào?',
-      clockTime: { hours: hr, minutes: 0 },
-      options,
-      correctIndex,
-      hint: 'Kim dài chỉ số 12 là giờ đúng, xem kim ngắn chỉ số mấy nhé!',
-      explanation: `Đồng hồ chỉ đúng ${hr} giờ!`,
-    });
-    const halfOpts = makeNumericOptions(hr, 4, 1, 12, ' giờ rưỡi');
-    bank.push({
-      id: `gm-clkh-${seq++}`,
-      subject: 'math',
-      sourceTag: 'VioEdu Lớp 1',
-      prompt: 'Đồng hồ đang chỉ mấy giờ rưỡi?',
-      speechText: 'Con nhìn đồng hồ xem đang là mấy giờ rưỡi nhé!',
-      clockTime: { hours: hr, minutes: 30 },
-      options: halfOpts.options,
-      correctIndex: halfOpts.correctIndex,
-      hint: 'Kim dài chỉ số 6 là giờ rưỡi (30 phút)!',
-      explanation: `Đồng hồ đang chỉ ${hr} giờ rưỡi!`,
+      sourceTag: 'Toán 5 tuổi • Xem giờ',
+      prompt: 'Đồng hồ đang chỉ mấy giờ đúng nhỉ?',
+      speechText: 'Con nhìn kim ngắn chỉ vào số nào để biết mấy giờ nhé!',
+      clockTime: { hours: h, minutes: 0 },
+      options: opts,
+      correctIndex: opts.indexOf(`${h} giờ`),
+      hint: `Kim dài chỉ số 12, kim ngắn chỉ đúng số ${h}!`,
+      explanation: `Đồng hồ đang chỉ ${h} giờ đúng!`,
     });
   }
 
-  // 10. Cute Grade 1 Word Problems & cm measurement (48 unique questions)
-  for (let i = 0; i < 48; i++) {
+  // 10. Super-Short 1-Sentence Visual Word Problems within 10 (24 unique questions)
+  for (let i = 0; i < 24; i++) {
     const name = GIRL_NAMES[i % GIRL_NAMES.length];
     const item = ITEMS[i % ITEMS.length];
-    const a = (i % 7) + 4;
-    const b = ((i * 3) % 6) + 2;
-    if (i % 3 === 0) {
-      const ans = a + b;
-      const { options, correctIndex } = makeNumericOptions(ans, 4, 2, 22, ` ${item.name}`);
-      bank.push({
-        id: `gm-wp-${seq++}`,
-        subject: 'math',
-        sourceTag: 'VioEdu Lớp 1',
-        prompt: `Bé ${name} có ${a} ${item.name}, mẹ tặng thêm ${b} ${item.name}. Hỏi bé ${name} có tất cả bao nhiêu ${item.name}?`,
-        speechText: `Bé ${name} có ${a} ${item.name}, mẹ tặng thêm ${b} ${item.name}. Hỏi bé có tất cả bao nhiêu?`,
-        visualEmojis: [item.emoji, '➕', item.emoji],
-        options,
-        correctIndex,
-        hint: `Được tặng thêm ta làm phép cộng: ${a} + ${b}!`,
-        explanation: `${a} + ${b} = ${ans} ${item.name}!`,
-      });
-    } else if (i % 3 === 1) {
-      const total = a + b + 2;
-      const ans = total - b;
-      const { options, correctIndex } = makeNumericOptions(ans, 4, 1, 20, ` ${item.name}`);
-      bank.push({
-        id: `gm-wp-${seq++}`,
-        subject: 'math',
-        sourceTag: 'VioEdu Lớp 1',
-        prompt: `Trong giỏ của bé ${name} có ${total} ${item.name}, bé chia cho em ${b} ${item.name}. Hỏi còn lại mấy ${item.name}?`,
-        speechText: `Trong giỏ có ${total} ${item.name}, bé chia cho em ${b} ${item.name}. Hỏi còn lại bao nhiêu?`,
-        visualEmojis: [item.emoji, '➖', item.emoji],
-        options,
-        correctIndex,
-        hint: `Chia bớt đi thì ta làm phép trừ: ${total} − ${b}!`,
-        explanation: `${total} − ${b} = ${ans} ${item.name}!`,
-      });
-    } else {
-      const ans = a + b;
-      const { options, correctIndex } = makeNumericOptions(ans, 4, 3, 25, ' cm');
-      bank.push({
-        id: `gm-cm-${seq++}`,
-        subject: 'math',
-        sourceTag: 'VioEdu Lớp 1',
-        prompt: `Đoạn ruy-băng hồng dài ${a} cm, nối thêm đoạn ruy-băng vàng dài ${b} cm. Hỏi cả sợi ruy-băng dài bao nhiêu cm?`,
-        speechText: `Đoạn dây dài ${a} xăng ti mét nối thêm ${b} xăng ti mét thì dài tất cả bao nhiêu?`,
-        options,
-        correctIndex,
-        hint: `Nối hai đoạn lại ta cộng độ dài: ${a} cm + ${b} cm!`,
-        explanation: `${a} cm + ${b} cm = ${ans} cm!`,
-      });
-    }
+    const isAdd = i % 2 === 0;
+    const a = isAdd ? (i % 5) + 2 : (i % 4) + 5;
+    const b = isAdd ? ((i + 2) % 4) + 1 : (i % 3) + 1;
+    const ans = isAdd ? a + b : a - b;
+    const { options, correctIndex } = makeNumericOptions(ans, 3, 1, 10);
+    const prompt = isAdd
+      ? `Bé ${name} có ${a} ${item.name}, mẹ cho thêm ${b} cái. Bé có tất cả mấy cái?`
+      : `Bé ${name} có ${a} ${item.name}, tặng bạn ${b} cái. Bé còn lại mấy cái?`;
+    bank.push({
+      id: `gm-word-${seq++}`,
+      subject: 'math',
+      sourceTag: 'Toán 5 tuổi • Toán đố vui',
+      prompt,
+      speechText: prompt,
+      visualGroupA: Array(a).fill(item.emoji),
+      visualGroupB: Array(b).fill(item.emoji),
+      visualOperator: isAdd ? '+' : '-',
+      options,
+      correctIndex,
+      hint: isAdd ? `Đếm gộp ${a} và ${b} lại nhé!` : `Có ${a}, bớt đi ${b} là còn mấy nhỉ?`,
+      explanation: isAdd ? `${a} + ${b} = ${ans} ${item.name}!` : `${a} − ${b} = ${ans} ${item.name}!`,
+    });
   }
 
   cachedBank = bank;

@@ -32,7 +32,7 @@ export const TheoryModal: React.FC<TheoryModalProps> = ({
               📘 Ôn Nhanh Lý Thuyết (1 Phút) — {meta.emoji} {meta.name}
             </h3>
             <small>
-              {ageTrack === 'age6' ? 'Tóm tắt trọng tâm 6 tuổi / Lớp 1' : 'Tóm tắt trọng tâm Lớp 3'}
+              {ageTrack === 'age6' ? 'Tóm tắt trọng tâm 5 tuổi • Tiền tiểu học' : 'Tóm tắt trọng tâm Lớp 3'}
             </small>
           </div>
           <button className="btn-icon-circle" onClick={onClose} aria-label="Đóng">

@@ -122,7 +122,7 @@ export function createDefaultFamilyState(): FamilyState {
         id: 'girl-6',
         name: 'Công Chúa Nhỏ',
         greetingTitle: 'Công chúa',
-        ageLabel: '6 tuổi • Lớp 1',
+        ageLabel: '5 tuổi • Tiền tiểu học',
         ageTrack: 'age6',
         theme: 'princess',
         avatarUrl: princessAvatar,
@@ -255,6 +255,8 @@ export function migrateFamilyState(saved: Partial<FamilyState>): FamilyState {
         return {
           ...fallback,
           ...c,
+          ageLabel:
+            c.ageLabel === '6 tuổi • Lớp 1' ? '5 tuổi • Tiền tiểu học' : c.ageLabel || fallback.ageLabel,
           avatarUrl: resolveAvatarUrl(c.id, theme, c.avatarUrl),
           subjectStats: {
             ...emptyStats(),
@@ -291,35 +293,35 @@ export const SUBJECT_META: Record<
 > = {
   math: {
     name: 'Toán Học',
-    shortDescGirl: 'Đếm hình, cộng trừ, số liền trước/sau, toán đố, đồng hồ & hình học',
+    shortDescGirl: 'Đếm hình 1–10, cộng trừ có hình trong 10, so sánh, tách gộp & hình khối',
     shortDescBoy: 'Bảng nhân chia, tìm x, biểu thức, đổi đơn vị, toán đố & chu vi diện tích',
     emoji: '🧮',
     accentColor: '#f59e0b',
   },
   vietnamese: {
     name: 'Tiếng Việt',
-    shortDescGirl: 'Ghép vần, nhận biết chữ cái, dấu thanh, chính tả & đọc câu ngắn',
+    shortDescGirl: 'Nhận mặt 29 chữ cái, ghép vần đơn dễ, 5 dấu thanh & đố vui mầm non',
     shortDescBoy: 'Chính tả l/n ch/tr s/x, từ loại, so sánh, nhân hóa, thành ngữ & đọc hiểu',
     emoji: '📖',
     accentColor: '#ec4899',
   },
   english: {
     name: 'Tiếng Anh',
-    shortDescGirl: 'Nghe phát âm màu sắc, con vật, trái cây, gia đình, số đếm & đồ vật',
+    shortDescGirl: 'Nghe hình màu sắc, con vật, trái cây, đếm 1–10, chữ cái ABC & chào hỏi',
     shortDescBoy: 'Từ vựng vũ trụ, trường học, thể thao, ngữ pháp & sắp xếp câu',
     emoji: '🗣️',
     accentColor: '#0ea5e9',
   },
   logic: {
     name: 'Tư Duy & Khám Phá',
-    shortDescGirl: 'Quy luật hình, tìm vật khác loại, đố vui thiên nhiên & quan sát',
+    shortDescGirl: 'Quy luật hình, phân loại, ghép cặp thông minh, màu sắc & thế giới quanh bé',
     shortDescBoy: 'Dãy số thông minh, toán tư duy, Hệ Mặt Trời & khoa học tự nhiên',
     emoji: '🧠',
     accentColor: '#10b981',
   },
   lifeskills: {
     name: 'Kỹ Năng Sống',
-    shortDescGirl: 'Lễ phép, vệ sinh cá nhân, an toàn giao thông & bảo vệ bản thân',
+    shortDescGirl: 'Lễ phép, rửa tay, đánh răng, đèn giao thông & an toàn khi ra ngoài',
     shortDescBoy: 'Ứng xử thông minh, an toàn mạng, phòng cháy, bảo vệ môi trường & tự lập',
     emoji: '🛡️',
     accentColor: '#14b8a6',

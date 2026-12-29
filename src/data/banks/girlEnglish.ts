@@ -5,13 +5,13 @@ interface EnWordItem {
   word: string;
   vi: string;
   emoji: string;
-  cat: 'Màu sắc' | 'Động vật' | 'Trái cây & Món ăn' | 'Số đếm' | 'Gia đình & Người' | 'Thiên nhiên' | 'Đồ vật & Học tập' | 'Cơ thể';
+  cat: 'Màu sắc' | 'Con vật' | 'Trái cây & Món ăn' | 'Số đếm' | 'Gia đình' | 'Thiên nhiên' | 'Đồ vật' | 'Cơ thể';
   colorHex?: string;
 }
 
-// 136 authentic IOE Grade 1–2 English words -> generates 550+ IOE-style questions!
-const IOE_GIRL_WORDS: EnWordItem[] = [
-  // Màu sắc (11)
+// 116 familiar, easy-to-pronounce English words for 5-year-old pre-primary learners!
+const PRE_PRIMARY_EN_WORDS: EnWordItem[] = [
+  // Màu sắc (10)
   { word: 'Pink', vi: 'Màu hồng', emoji: '🩷', cat: 'Màu sắc', colorHex: '#f472b6' },
   { word: 'Red', vi: 'Màu đỏ', emoji: '❤️', cat: 'Màu sắc', colorHex: '#ef4444' },
   { word: 'Yellow', vi: 'Màu vàng', emoji: '💛', cat: 'Màu sắc', colorHex: '#facc15' },
@@ -22,44 +22,37 @@ const IOE_GIRL_WORDS: EnWordItem[] = [
   { word: 'White', vi: 'Màu trắng', emoji: '🤍', cat: 'Màu sắc', colorHex: '#f8fafc' },
   { word: 'Black', vi: 'Màu đen', emoji: '🖤', cat: 'Màu sắc', colorHex: '#1e293b' },
   { word: 'Brown', vi: 'Màu nâu', emoji: '🤎', cat: 'Màu sắc', colorHex: '#92400e' },
-  { word: 'Gray', vi: 'Màu xám', emoji: '🩶', cat: 'Màu sắc', colorHex: '#94a3b8' },
 
-  // Động vật (28)
-  { word: 'Cat', vi: 'Con mèo', emoji: '🐱', cat: 'Động vật' },
-  { word: 'Dog', vi: 'Con chó', emoji: '🐶', cat: 'Động vật' },
-  { word: 'Duck', vi: 'Con vịt', emoji: '🦆', cat: 'Động vật' },
-  { word: 'Fish', vi: 'Con cá', emoji: '🐟', cat: 'Động vật' },
-  { word: 'Bird', vi: 'Con chim', emoji: '🐦', cat: 'Động vật' },
-  { word: 'Rabbit', vi: 'Con thỏ', emoji: '🐰', cat: 'Động vật' },
-  { word: 'Butterfly', vi: 'Con bướm', emoji: '🦋', cat: 'Động vật' },
-  { word: 'Bee', vi: 'Con ong', emoji: '🐝', cat: 'Động vật' },
-  { word: 'Elephant', vi: 'Con voi', emoji: '🐘', cat: 'Động vật' },
-  { word: 'Lion', vi: 'Con sư tử', emoji: '🦁', cat: 'Động vật' },
-  { word: 'Tiger', vi: 'Con hổ', emoji: '🐯', cat: 'Động vật' },
-  { word: 'Monkey', vi: 'Con khỉ', emoji: '🐒', cat: 'Động vật' },
-  { word: 'Bear', vi: 'Con gấu', emoji: '🐻', cat: 'Động vật' },
-  { word: 'Panda', vi: 'Gấu trúc', emoji: '🐼', cat: 'Động vật' },
-  { word: 'Cow', vi: 'Con bò', emoji: '🐮', cat: 'Động vật' },
-  { word: 'Pig', vi: 'Con lợn', emoji: '🐷', cat: 'Động vật' },
-  { word: 'Sheep', vi: 'Con cừu', emoji: '🐑', cat: 'Động vật' },
-  { word: 'Horse', vi: 'Con ngựa', emoji: '🐴', cat: 'Động vật' },
-  { word: 'Chicken', vi: 'Con gà', emoji: '🐔', cat: 'Động vật' },
-  { word: 'Frog', vi: 'Con ếch', emoji: '🐸', cat: 'Động vật' },
-  { word: 'Turtle', vi: 'Con rùa', emoji: '🐢', cat: 'Động vật' },
-  { word: 'Mouse', vi: 'Con chuột', emoji: '🐭', cat: 'Động vật' },
-  { word: 'Fox', vi: 'Con cáo', emoji: '🦊', cat: 'Động vật' },
-  { word: 'Giraffe', vi: 'Hươu cao cổ', emoji: '🦒', cat: 'Động vật' },
-  { word: 'Dolphin', vi: 'Cá heo', emoji: '🐬', cat: 'Động vật' },
-  { word: 'Whale', vi: 'Cá voi', emoji: '🐋', cat: 'Động vật' },
-  { word: 'Unicorn', vi: 'Kỳ lân', emoji: '🦄', cat: 'Động vật' },
-  { word: 'Penguin', vi: 'Chim cánh cụt', emoji: '🐧', cat: 'Động vật' },
+  // Con vật (24)
+  { word: 'Cat', vi: 'Con mèo', emoji: '🐱', cat: 'Con vật' },
+  { word: 'Dog', vi: 'Con chó', emoji: '🐶', cat: 'Con vật' },
+  { word: 'Duck', vi: 'Con vịt', emoji: '🦆', cat: 'Con vật' },
+  { word: 'Fish', vi: 'Con cá', emoji: '🐟', cat: 'Con vật' },
+  { word: 'Bird', vi: 'Con chim', emoji: '🐦', cat: 'Con vật' },
+  { word: 'Rabbit', vi: 'Con thỏ', emoji: '🐰', cat: 'Con vật' },
+  { word: 'Bee', vi: 'Con ong', emoji: '🐝', cat: 'Con vật' },
+  { word: 'Lion', vi: 'Con sư tử', emoji: '🦁', cat: 'Con vật' },
+  { word: 'Tiger', vi: 'Con hổ', emoji: '🐯', cat: 'Con vật' },
+  { word: 'Monkey', vi: 'Con khỉ', emoji: '🐒', cat: 'Con vật' },
+  { word: 'Bear', vi: 'Con gấu', emoji: '🐻', cat: 'Con vật' },
+  { word: 'Panda', vi: 'Gấu trúc', emoji: '🐼', cat: 'Con vật' },
+  { word: 'Cow', vi: 'Con bò', emoji: '🐮', cat: 'Con vật' },
+  { word: 'Pig', vi: 'Con lợn', emoji: '🐷', cat: 'Con vật' },
+  { word: 'Sheep', vi: 'Con cừu', emoji: '🐑', cat: 'Con vật' },
+  { word: 'Horse', vi: 'Con ngựa', emoji: '🐴', cat: 'Con vật' },
+  { word: 'Frog', vi: 'Con ếch', emoji: '🐸', cat: 'Con vật' },
+  { word: 'Turtle', vi: 'Con rùa', emoji: '🐢', cat: 'Con vật' },
+  { word: 'Mouse', vi: 'Con chuột', emoji: '🐭', cat: 'Con vật' },
+  { word: 'Fox', vi: 'Con cáo', emoji: '🦊', cat: 'Con vật' },
+  { word: 'Elephant', vi: 'Con voi', emoji: '🐘', cat: 'Con vật' },
+  { word: 'Whale', vi: 'Cá voi', emoji: '🐋', cat: 'Con vật' },
+  { word: 'Unicorn', vi: 'Kỳ lân', emoji: '🦄', cat: 'Con vật' },
+  { word: 'Chicken', vi: 'Con gà', emoji: '🐔', cat: 'Con vật' },
 
-  // Trái cây & Món ăn (24)
+  // Trái cây & Món ăn (20)
   { word: 'Apple', vi: 'Quả táo', emoji: '🍎', cat: 'Trái cây & Món ăn' },
   { word: 'Banana', vi: 'Quả chuối', emoji: '🍌', cat: 'Trái cây & Món ăn' },
   { word: 'Grape', vi: 'Quả nho', emoji: '🍇', cat: 'Trái cây & Món ăn' },
-  { word: 'Strawberry', vi: 'Quả dâu tây', emoji: '🍓', cat: 'Trái cây & Món ăn' },
-  { word: 'Watermelon', vi: 'Quả dưa hấu', emoji: '🍉', cat: 'Trái cây & Món ăn' },
   { word: 'Peach', vi: 'Quả đào', emoji: '🍑', cat: 'Trái cây & Món ăn' },
   { word: 'Pear', vi: 'Quả lê', emoji: '🍐', cat: 'Trái cây & Món ăn' },
   { word: 'Mango', vi: 'Quả xoài', emoji: '🥭', cat: 'Trái cây & Món ăn' },
@@ -67,7 +60,6 @@ const IOE_GIRL_WORDS: EnWordItem[] = [
   { word: 'Cherry', vi: 'Quả anh đào', emoji: '🍒', cat: 'Trái cây & Món ăn' },
   { word: 'Carrot', vi: 'Củ cà rốt', emoji: '🥕', cat: 'Trái cây & Món ăn' },
   { word: 'Corn', vi: 'Bắp ngô', emoji: '🌽', cat: 'Trái cây & Món ăn' },
-  { word: 'Tomato', vi: 'Quả cà chua', emoji: '🍅', cat: 'Trái cây & Món ăn' },
   { word: 'Cake', vi: 'Bánh kem', emoji: '🎂', cat: 'Trái cây & Món ăn' },
   { word: 'Candy', vi: 'Cái kẹo', emoji: '🍬', cat: 'Trái cây & Món ăn' },
   { word: 'Milk', vi: 'Sữa tươi', emoji: '🥛', cat: 'Trái cây & Món ăn' },
@@ -77,10 +69,9 @@ const IOE_GIRL_WORDS: EnWordItem[] = [
   { word: 'Cookie', vi: 'Bánh quy', emoji: '🍪', cat: 'Trái cây & Món ăn' },
   { word: 'Honey', vi: 'Mật ong', emoji: '🍯', cat: 'Trái cây & Món ăn' },
   { word: 'Water', vi: 'Nước uống', emoji: '💧', cat: 'Trái cây & Món ăn' },
-  { word: 'Cheese', vi: 'Phô mai', emoji: '🧀', cat: 'Trái cây & Món ăn' },
   { word: 'Pizza', vi: 'Bánh pizza', emoji: '🍕', cat: 'Trái cây & Món ăn' },
 
-  // Số đếm (12)
+  // Số đếm 1-10 (10)
   { word: 'One', vi: 'Số 1', emoji: '1️⃣', cat: 'Số đếm' },
   { word: 'Two', vi: 'Số 2', emoji: '2️⃣', cat: 'Số đếm' },
   { word: 'Three', vi: 'Số 3', emoji: '3️⃣', cat: 'Số đếm' },
@@ -91,25 +82,20 @@ const IOE_GIRL_WORDS: EnWordItem[] = [
   { word: 'Eight', vi: 'Số 8', emoji: '8️⃣', cat: 'Số đếm' },
   { word: 'Nine', vi: 'Số 9', emoji: '9️⃣', cat: 'Số đếm' },
   { word: 'Ten', vi: 'Số 10', emoji: '🔟', cat: 'Số đếm' },
-  { word: 'Eleven', vi: 'Số 11', emoji: '🔢', cat: 'Số đếm' },
-  { word: 'Twelve', vi: 'Số 12', emoji: '🔢', cat: 'Số đếm' },
 
-  // Gia đình & Người (13)
-  { word: 'Mother', vi: 'Mẹ', emoji: '👩', cat: 'Gia đình & Người' },
-  { word: 'Father', vi: 'Bố', emoji: '👨', cat: 'Gia đình & Người' },
-  { word: 'Sister', vi: 'Chị / Em gái', emoji: '👧', cat: 'Gia đình & Người' },
-  { word: 'Brother', vi: 'Anh / Em trai', emoji: '👦', cat: 'Gia đình & Người' },
-  { word: 'Baby', vi: 'Em bé', emoji: '👶', cat: 'Gia đình & Người' },
-  { word: 'Grandma', vi: 'Bà', emoji: '👵', cat: 'Gia đình & Người' },
-  { word: 'Grandpa', vi: 'Ông', emoji: '👴', cat: 'Gia đình & Người' },
-  { word: 'Princess', vi: 'Công chúa', emoji: '👸', cat: 'Gia đình & Người' },
-  { word: 'Queen', vi: 'Nữ hoàng', emoji: '👑', cat: 'Gia đình & Người' },
-  { word: 'King', vi: 'Nhà vua', emoji: '🤴', cat: 'Gia đình & Người' },
-  { word: 'Teacher', vi: 'Cô giáo / Thầy giáo', emoji: '👩‍🏫', cat: 'Gia đình & Người' },
-  { word: 'Doctor', vi: 'Bác sĩ', emoji: '👩‍⚕️', cat: 'Gia đình & Người' },
-  { word: 'Friend', vi: 'Người bạn', emoji: '🤝', cat: 'Gia đình & Người' },
+  // Gia đình (10)
+  { word: 'Mom', vi: 'Mẹ', emoji: '👩', cat: 'Gia đình' },
+  { word: 'Dad', vi: 'Bố', emoji: '👨', cat: 'Gia đình' },
+  { word: 'Sister', vi: 'Chị / Em gái', emoji: '👧', cat: 'Gia đình' },
+  { word: 'Brother', vi: 'Anh / Em trai', emoji: '👦', cat: 'Gia đình' },
+  { word: 'Baby', vi: 'Em bé', emoji: '👶', cat: 'Gia đình' },
+  { word: 'Grandma', vi: 'Bà', emoji: '👵', cat: 'Gia đình' },
+  { word: 'Grandpa', vi: 'Ông', emoji: '👴', cat: 'Gia đình' },
+  { word: 'Princess', vi: 'Công chúa', emoji: '👸', cat: 'Gia đình' },
+  { word: 'King', vi: 'Nhà vua', emoji: '🤴', cat: 'Gia đình' },
+  { word: 'Teacher', vi: 'Cô giáo', emoji: '👩‍🏫', cat: 'Gia đình' },
 
-  // Thiên nhiên (15)
+  // Thiên nhiên (12)
   { word: 'Sun', vi: 'Mặt trời', emoji: '☀️', cat: 'Thiên nhiên' },
   { word: 'Moon', vi: 'Mặt trăng', emoji: '🌙', cat: 'Thiên nhiên' },
   { word: 'Star', vi: 'Ngôi sao', emoji: '⭐', cat: 'Thiên nhiên' },
@@ -121,34 +107,29 @@ const IOE_GIRL_WORDS: EnWordItem[] = [
   { word: 'Leaf', vi: 'Chiếc lá', emoji: '🍃', cat: 'Thiên nhiên' },
   { word: 'Snow', vi: 'Tuyết rơi', emoji: '❄️', cat: 'Thiên nhiên' },
   { word: 'Sea', vi: 'Biển cả', emoji: '🌊', cat: 'Thiên nhiên' },
-  { word: 'River', vi: 'Dòng sông', emoji: '🏞️', cat: 'Thiên nhiên' },
-  { word: 'Mountain', vi: 'Ngọn núi', emoji: '⛰️', cat: 'Thiên nhiên' },
   { word: 'Rose', vi: 'Hoa hồng', emoji: '🌹', cat: 'Thiên nhiên' },
-  { word: 'Fire', vi: 'Ngọn lửa', emoji: '🔥', cat: 'Thiên nhiên' },
 
-  // Đồ vật & Học tập (20)
-  { word: 'Book', vi: 'Quyển sách', emoji: '📖', cat: 'Đồ vật & Học tập' },
-  { word: 'Pen', vi: 'Cái bút mực', emoji: '🖊️', cat: 'Đồ vật & Học tập' },
-  { word: 'Pencil', vi: 'Bút chì', emoji: '✏️', cat: 'Đồ vật & Học tập' },
-  { word: 'Ruler', vi: 'Thước kẻ', emoji: '📏', cat: 'Đồ vật & Học tập' },
-  { word: 'Bag', vi: 'Cái cặp sách', emoji: '🎒', cat: 'Đồ vật & Học tập' },
-  { word: 'Chair', vi: 'Cái ghế', emoji: '🪑', cat: 'Đồ vật & Học tập' },
-  { word: 'Table', vi: 'Cái bàn', emoji: '🪵', cat: 'Đồ vật & Học tập' },
-  { word: 'Clock', vi: 'Đồng hồ', emoji: '⏰', cat: 'Đồ vật & Học tập' },
-  { word: 'Crown', vi: 'Vương miện', emoji: '👑', cat: 'Đồ vật & Học tập' },
-  { word: 'Dress', vi: 'Chiếc váy', emoji: '👗', cat: 'Đồ vật & Học tập' },
-  { word: 'Hat', vi: 'Chiếc mũ', emoji: '👒', cat: 'Đồ vật & Học tập' },
-  { word: 'Shoe', vi: 'Chiếc giày', emoji: '👟', cat: 'Đồ vật & Học tập' },
-  { word: 'Ball', vi: 'Quả bóng', emoji: '⚽', cat: 'Đồ vật & Học tập' },
-  { word: 'Balloon', vi: 'Bóng bay', emoji: '🎈', cat: 'Đồ vật & Học tập' },
-  { word: 'Gift', vi: 'Hộp quà', emoji: '🎁', cat: 'Đồ vật & Học tập' },
-  { word: 'Castle', vi: 'Lâu đài', emoji: '🏰', cat: 'Đồ vật & Học tập' },
-  { word: 'House', vi: 'Ngôi nhà', emoji: '🏠', cat: 'Đồ vật & Học tập' },
-  { word: 'Car', vi: 'Xe ô tô', emoji: '🚗', cat: 'Đồ vật & Học tập' },
-  { word: 'Bike', vi: 'Xe đạp', emoji: '🚲', cat: 'Đồ vật & Học tập' },
-  { word: 'Umbrella', vi: 'Cái ô', emoji: '☂️', cat: 'Đồ vật & Học tập' },
+  // Đồ vật (18)
+  { word: 'Book', vi: 'Quyển sách', emoji: '📖', cat: 'Đồ vật' },
+  { word: 'Pen', vi: 'Cái bút', emoji: '🖊️', cat: 'Đồ vật' },
+  { word: 'Bag', vi: 'Cái cặp', emoji: '🎒', cat: 'Đồ vật' },
+  { word: 'Chair', vi: 'Cái ghế', emoji: '🪑', cat: 'Đồ vật' },
+  { word: 'Clock', vi: 'Đồng hồ', emoji: '⏰', cat: 'Đồ vật' },
+  { word: 'Crown', vi: 'Vương miện', emoji: '👑', cat: 'Đồ vật' },
+  { word: 'Dress', vi: 'Chiếc váy', emoji: '👗', cat: 'Đồ vật' },
+  { word: 'Hat', vi: 'Chiếc mũ', emoji: '👒', cat: 'Đồ vật' },
+  { word: 'Shoe', vi: 'Chiếc giày', emoji: '👟', cat: 'Đồ vật' },
+  { word: 'Ball', vi: 'Quả bóng', emoji: '⚽', cat: 'Đồ vật' },
+  { word: 'Balloon', vi: 'Bóng bay', emoji: '🎈', cat: 'Đồ vật' },
+  { word: 'Gift', vi: 'Hộp quà', emoji: '🎁', cat: 'Đồ vật' },
+  { word: 'Castle', vi: 'Lâu đài', emoji: '🏰', cat: 'Đồ vật' },
+  { word: 'House', vi: 'Ngôi nhà', emoji: '🏠', cat: 'Đồ vật' },
+  { word: 'Car', vi: 'Xe ô tô', emoji: '🚗', cat: 'Đồ vật' },
+  { word: 'Bike', vi: 'Xe đạp', emoji: '🚲', cat: 'Đồ vật' },
+  { word: 'Bed', vi: 'Cái giường', emoji: '🛏️', cat: 'Đồ vật' },
+  { word: 'Cup', vi: 'Cái cốc', emoji: '☕', cat: 'Đồ vật' },
 
-  // Cơ thể (13)
+  // Cơ thể (12)
   { word: 'Eye', vi: 'Đôi mắt', emoji: '👀', cat: 'Cơ thể' },
   { word: 'Ear', vi: 'Cái tai', emoji: '👂', cat: 'Cơ thể' },
   { word: 'Nose', vi: 'Cái mũi', emoji: '👃', cat: 'Cơ thể' },
@@ -160,116 +141,141 @@ const IOE_GIRL_WORDS: EnWordItem[] = [
   { word: 'Heart', vi: 'Trái tim', emoji: '💖', cat: 'Cơ thể' },
   { word: 'Face', vi: 'Khuôn mặt', emoji: '😊', cat: 'Cơ thể' },
   { word: 'Tooth', vi: 'Chiếc răng', emoji: '🦷', cat: 'Cơ thể' },
-  { word: 'Finger', vi: 'Ngón tay', emoji: '☝️', cat: 'Cơ thể' },
   { word: 'Arm', vi: 'Cánh tay', emoji: '💪', cat: 'Cơ thể' },
 ];
 
-const IOE_GIRL_DIALOGUES: Omit<QuizQuestion, 'id' | 'subject'>[] = [
-  { prompt: 'Khi gặp bạn mới, bé nói "Hello!" nghĩa là gì?', englishSpeech: 'Hello!', options: ['Xin chào!', 'Tạm biệt!', 'Cảm ơn!', 'Xin lỗi!'], correctIndex: 0, hint: 'Lời chào vui vẻ khi gặp nhau!', explanation: '"Hello!" nghĩa là Xin chào!' },
-  { prompt: 'Khi ra về, bé vẫy tay nói "Goodbye!" nghĩa là gì?', englishSpeech: 'Goodbye!', options: ['Tạm biệt!', 'Xin chào!', 'Chúc ngủ ngon!', 'Ngồi xuống!'], correctIndex: 0, hint: 'Bye bye = Tạm biệt!', explanation: '"Goodbye!" nghĩa là Tạm biệt!' },
-  { prompt: 'Khi nhận được quà, bé nói "Thank you!" nghĩa là gì?', englishSpeech: 'Thank you!', options: ['Cảm ơn bạn!', 'Xin lỗi!', 'Không có gì!', 'Tôi đói bụng!'], correctIndex: 0, hint: 'Lời lịch sự khi được ai giúp đỡ hay tặng quà!', explanation: '"Thank you!" nghĩa là Cảm ơn!' },
-  { prompt: 'Buổi sáng gặp cô giáo, bé nói lời chào tiếng Anh nào?', englishSpeech: 'Good morning!', options: ['Good morning!', 'Good night!', 'Good afternoon!', 'See you!'], correctIndex: 0, hint: '"Morning" là buổi sáng!', explanation: '"Good morning!" = Chào buổi sáng!' },
-  { prompt: 'Trước khi đi ngủ buổi tối, bé chúc bố mẹ câu nào?', englishSpeech: 'Good night!', options: ['Good night!', 'Good morning!', 'Stand up!', 'Open your book!'], correctIndex: 0, hint: '"Night" là ban đêm!', explanation: '"Good night!" = Chúc ngủ ngon!' },
-  { prompt: 'Khi lỡ làm rơi đồ của bạn, bé nói "I am sorry" nghĩa là gì?', englishSpeech: 'I am sorry.', options: ['Tớ xin lỗi', 'Tớ cảm ơn', 'Tớ rất vui', 'Tớ đi học'], correctIndex: 0, hint: '"Sorry" là xin lỗi!', explanation: '"I am sorry" nghĩa là Tớ xin lỗi!' },
-  { prompt: 'Câu "My name is Hoa." nghĩa là gì?', englishSpeech: 'My name is Hoa.', options: ['Tên tớ là Hoa.', 'Tớ thích hoa.', 'Tớ 6 tuổi.', 'Đây là mẹ tớ.'], correctIndex: 0, hint: '"Name" là tên!', explanation: '"My name is Hoa." = Tên tớ là Hoa.' },
-  { prompt: 'Câu "I am six years old." nghĩa là gì?', englishSpeech: 'I am six years old.', options: ['Tớ 6 tuổi.', 'Tớ có 6 quả táo.', 'Tớ học lớp 6.', 'Bây giờ là 6 giờ.'], correctIndex: 0, hint: '"years old" dùng để nói tuổi!', explanation: '"I am six years old." = Tớ 6 tuổi!' },
-  { prompt: 'Điền từ đúng: "This ___ a pink flower." 🌸', englishSpeech: 'This is a pink flower.', options: ['is', 'are', 'am', 'be'], correctIndex: 0, hint: '"This" là 1 vật nên đi với "is"!', explanation: '"This is a pink flower." (Đây là một bông hoa màu hồng.)' },
-  { prompt: 'Điền từ đúng: "I ___ a cute cat." 🐱', englishSpeech: 'I have a cute cat.', options: ['have', 'is', 'am', 'are'], correctIndex: 0, hint: '"I have..." nghĩa là "Tớ có..."!', explanation: '"I have a cute cat." (Tớ có một chú mèo dễ thương.)' },
-  { prompt: 'Điền từ đúng: "I ___ apples." 🍎 (Tớ thích táo)', englishSpeech: 'I like apples.', options: ['like', 'am', 'is', 'sit'], correctIndex: 0, hint: '"like" nghĩa là thích!', explanation: '"I like apples." (Tớ thích táo.)' },
-  { prompt: 'Câu "Sit down, please!" cô giáo bảo bé làm gì?', englishSpeech: 'Sit down, please!', options: ['Mời con ngồi xuống!', 'Mời con đứng lên!', 'Mở sách ra!', 'Đi ngủ đi!'], correctIndex: 0, hint: '"Sit down" = ngồi xuống!', explanation: '"Sit down, please!" = Mời con ngồi xuống!' },
-  { prompt: 'Câu "Stand up, please!" nghĩa là gì?', englishSpeech: 'Stand up, please!', options: ['Mời con đứng lên!', 'Mời con ngồi xuống!', 'Đóng sách lại!', 'Vỗ tay nào!'], correctIndex: 0, hint: '"Stand up" = đứng lên!', explanation: '"Stand up, please!" = Mời con đứng lên!' },
-  { prompt: 'Câu "Open your book!" nghĩa là gì?', englishSpeech: 'Open your book!', options: ['Hãy mở sách ra!', 'Hãy đóng sách lại!', 'Hãy đứng lên!', 'Hãy hát lên!'], correctIndex: 0, hint: '"Open" = mở, "book" = quyển sách!', explanation: '"Open your book!" = Hãy mở sách của con ra!' },
-  { prompt: 'Câu "Close your book!" nghĩa là gì?', englishSpeech: 'Close your book!', options: ['Hãy gấp sách lại!', 'Hãy mở sách ra!', 'Hãy vẽ tranh!', 'Hãy nghe nhạc!'], correctIndex: 0, hint: '"Close" = đóng / gấp lại!', explanation: '"Close your book!" = Hãy gấp sách lại!' },
-  { prompt: 'Câu "What color is it?" hỏi về điều gì?', englishSpeech: 'What color is it?', options: ['Nó màu gì thế?', 'Nó tên là gì?', 'Có mấy cái?', 'Nó ở đâu?'], correctIndex: 0, hint: '"Color" là màu sắc!', explanation: '"What color is it?" = Nó có màu gì thế?' },
-  { prompt: 'Câu "How are you?" hỏi bạn điều gì?', englishSpeech: 'How are you?', options: ['Bạn có khỏe không?', 'Bạn mấy tuổi?', 'Bạn tên gì?', 'Bạn thích màu gì?'], correctIndex: 0, hint: 'Thường trả lời: "I am fine, thank you!"', explanation: '"How are you?" = Bạn có khỏe không?' },
-  { prompt: 'Câu "I love my family!" nghĩa là gì?', englishSpeech: 'I love my family!', options: ['Con yêu gia đình con!', 'Con thích đi công viên!', 'Con thích ăn kem!', 'Con đi học đây!'], correctIndex: 0, hint: '"Love" = yêu, "family" = gia đình!', explanation: '"I love my family!" = Con yêu gia đình của con!' },
-  { prompt: 'Chọn từ đúng: "It is ___ apple." 🍎', englishSpeech: 'It is an apple.', options: ['an', 'a', 'two', 'are'], correctIndex: 0, hint: 'Trước chữ "a" (nguyên âm) ta dùng "an"!', explanation: '"It is an apple." (Đó là một quả táo.)' },
-  { prompt: 'Chọn từ đúng: "It is ___ banana." 🍌', englishSpeech: 'It is a banana.', options: ['a', 'an', 'am', 'are'], correctIndex: 0, hint: 'Trước chữ "b" (phụ âm) ta dùng "a"!', explanation: '"It is a banana." (Đó là một quả chuối.)' },
+const COUNT_WORDS = ['One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'];
+const COUNT_EMOJIS = [
+  { e: '🍎', name: 'quả táo' },
+  { e: '🌸', name: 'bông hoa' },
+  { e: '⭐', name: 'ngôi sao' },
+  { e: '🐱', name: 'chú mèo' },
+  { e: '🍓', name: 'quả dâu' },
+  { e: '🎈', name: 'quả bóng bay' },
+];
+
+const PRE_PRIMARY_GREETINGS: Omit<QuizQuestion, 'id' | 'subject'>[] = [
+  { prompt: 'Nghe "Hello!" — từ này nghĩa là gì nhỉ?', englishSpeech: 'Hello!', visualEmojis: ['👋'], options: ['Xin chào! 👋', 'Tạm biệt! 🚶', 'Cảm ơn! 🙏', 'Đi ngủ! 😴'], correctIndex: 0, hint: 'Lời chào vui vẻ khi gặp nhau!', explanation: '"Hello!" nghĩa là Xin chào!' },
+  { prompt: 'Nghe "Goodbye!" — từ này nghĩa là gì nhỉ?', englishSpeech: 'Goodbye!', visualEmojis: ['👋'], options: ['Tạm biệt! 👋', 'Xin chào! 😊', 'Chúc ngủ ngon! 🌙', 'Bánh kem! 🎂'], correctIndex: 0, hint: 'Bye bye = Tạm biệt!', explanation: '"Goodbye!" nghĩa là Tạm biệt!' },
+  { prompt: 'Nghe "Thank you!" — bé nói khi nhận quà nghĩa là gì?', englishSpeech: 'Thank you!', visualEmojis: ['🎁'], options: ['Cảm ơn bạn! 💖', 'Xin lỗi! 😢', 'Xin chào! 👋', 'Tôi buồn ngủ! 😴'], correctIndex: 0, hint: 'Lời lịch sự khi được tặng quà!', explanation: '"Thank you!" nghĩa là Cảm ơn!' },
+  { prompt: 'Buổi sáng thức dậy, bé chào "Good morning!" nghĩa là gì?', englishSpeech: 'Good morning!', visualEmojis: ['🌅'], options: ['Chào buổi sáng! 🌅', 'Chúc ngủ ngon! 🌙', 'Tạm biệt! 👋', 'Đứng lên!'], correctIndex: 0, hint: 'Có ông Mặt Trời mọc buổi sáng!', explanation: '"Good morning!" = Chào buổi sáng!' },
+  { prompt: 'Trước khi đi ngủ, bé nói "Good night!" nghĩa là gì?', englishSpeech: 'Good night!', visualEmojis: ['🌙'], options: ['Chúc ngủ ngon! 🌙', 'Chào buổi sáng! ☀️', 'Xin chào! 👋', 'Cảm ơn! 🙏'], correctIndex: 0, hint: 'Có Mặt Trăng buổi tối!', explanation: '"Good night!" = Chúc ngủ ngon!' },
+  { prompt: 'Nghe "Happy!" — bạn nhỏ đang cảm thấy thế nào?', englishSpeech: 'Happy!', visualEmojis: ['😊'], options: ['Rất vui vẻ 😊', 'Đang buồn 😢', 'Đang giận 😡', 'Đang ngủ 😴'], correctIndex: 0, hint: 'Mỉm cười thật tươi!', explanation: '"Happy" nghĩa là Vui vẻ!' },
+  { prompt: 'Nghe "Yes!" nghĩa là gì nhỉ?', englishSpeech: 'Yes!', visualEmojis: ['✅'], options: ['Đúng / Có ạ ✅', 'Không ❌', 'Tạm biệt 👋', 'Xin lỗi 🙏'], correctIndex: 0, hint: 'Gật đầu đồng ý!', explanation: '"Yes!" nghĩa là Có / Đúng!' },
+  { prompt: 'Nghe "No!" nghĩa là gì nhỉ?', englishSpeech: 'No!', visualEmojis: ['❌'], options: ['Không ❌', 'Có ạ ✅', 'Xin chào 👋', 'Vui vẻ 😊'], correctIndex: 0, hint: 'Lắc đầu từ chối!', explanation: '"No!" nghĩa là Không!' },
+  { prompt: 'Nghe "Sorry!" — bé nói khi lỡ làm rơi đồ bạn nghĩa là gì?', englishSpeech: 'Sorry!', visualEmojis: ['🙏'], options: ['Tớ xin lỗi 🙏', 'Tớ cảm ơn 💖', 'Tớ vui quá 😊', 'Tạm biệt 👋'], correctIndex: 0, hint: 'Lời xin lỗi đáng yêu!', explanation: '"Sorry!" nghĩa là Xin lỗi!' },
+  { prompt: 'Nghe "I love Mom!" nghĩa là gì nhỉ?', englishSpeech: 'I love Mom!', visualEmojis: ['👩', '💖'], options: ['Con yêu Mẹ! 💖', 'Con yêu Bố! 💙', 'Con đi học! 🎒', 'Con ăn táo! 🍎'], correctIndex: 0, hint: '"Mom" là Mẹ, "Love" là yêu!', explanation: '"I love Mom!" = Con yêu Mẹ!' },
+  { prompt: 'Nghe "I love Dad!" nghĩa là gì nhỉ?', englishSpeech: 'I love Dad!', visualEmojis: ['👨', '💖'], options: ['Con yêu Bố! 💖', 'Con yêu Mẹ! 🩷', 'Con thích mèo! 🐱', 'Chúc ngủ ngon! 🌙'], correctIndex: 0, hint: '"Dad" là Bố, "Love" là yêu!', explanation: '"I love Dad!" = Con yêu Bố!' },
+  { prompt: 'Nghe "Clap your hands!" nghĩa là làm gì nhỉ?', englishSpeech: 'Clap your hands!', visualEmojis: ['👏'], options: ['Vỗ tay nào! 👏', 'Đi ngủ nào! 😴', 'Ăn cơm nào! 🍚', 'Vẽ tranh nào! 🎨'], correctIndex: 0, hint: '"Hands" là đôi bàn tay!', explanation: '"Clap your hands!" = Vỗ tay nào!' },
 ];
 
 let cachedBank: QuizQuestion[] | null = null;
 
 /**
- * Generates 560+ unique IOE Grade 1–2 English questions!
+ * Generates 510+ gentle, visual, audio-first English questions for 5-year-old pre-primary learners!
  */
 export function getGirlEnglishBank(): QuizQuestion[] {
   if (cachedBank) return cachedBank;
   const bank: QuizQuestion[] = [];
   let seq = 1;
 
-  // 1. IOE Listen & Choose Vietnamese meaning (136 unique questions)
-  for (const w of IOE_GIRL_WORDS) {
-    const others = shuffle(IOE_GIRL_WORDS.filter((x) => x.word !== w.word && x.cat === w.cat))
+  // 1. Listen English -> Choose Vietnamese + Emoji (116 unique questions)
+  for (const w of PRE_PRIMARY_EN_WORDS) {
+    const others = shuffle(
+      PRE_PRIMARY_EN_WORDS.filter((x) => x.word !== w.word && x.cat === w.cat)
+    )
       .slice(0, 3)
       .map((o) => `${o.vi} ${o.emoji}`);
+    const correctOpt = `${w.vi} ${w.emoji}`;
+    const opts = shuffle([correctOpt, ...others]);
     bank.push({
       id: `ge-vi-${seq++}`,
       subject: 'english',
-      sourceTag: 'Chuẩn IOE',
-      prompt: `Nghe từ tiếng Anh "${w.word}" và chọn nghĩa đúng nhé!`,
-      speechText: `Từ ${w.word} trong tiếng Anh nghĩa là gì nhỉ?`,
+      sourceTag: 'Tiếng Anh 5 tuổi • Nghe & Chọn',
+      prompt: `Nghe từ "${w.word}" và chọn đúng hình nhé!`,
+      speechText: `Từ ${w.word} nghĩa là gì nhỉ?`,
       englishSpeech: w.word,
       ...(w.colorHex ? { colorSwatch: w.colorHex } : { visualEmojis: [w.emoji] }),
-      options: [`${w.vi} ${w.emoji}`, ...others],
-      correctIndex: 0,
-      hint: `Con bấm nút "Nghe Tiếng Anh" và nhìn hình minh họa nhé!`,
-      explanation: `"${w.word}" nghĩa là ${w.vi}!`,
+      options: opts,
+      correctIndex: opts.indexOf(correctOpt),
+      hint: `Bấm "Nghe Tiếng Anh" và nhìn hình minh họa ở trên nhé!`,
+      explanation: `"${w.word}" nghĩa là ${w.vi} ${w.emoji}!`,
     });
   }
 
-  // 2. IOE Picture/Vietnamese -> Choose English word (136 unique questions)
-  for (const w of IOE_GIRL_WORDS) {
-    const others = shuffle(IOE_GIRL_WORDS.filter((x) => x.word !== w.word && x.cat === w.cat))
+  // 2. Picture + Audio -> Pick English word (116 unique questions)
+  for (const w of PRE_PRIMARY_EN_WORDS) {
+    const others = shuffle(
+      PRE_PRIMARY_EN_WORDS.filter((x) => x.word !== w.word && x.cat === w.cat)
+    )
       .slice(0, 3)
       .map((o) => o.word);
+    const opts = shuffle([w.word, ...others]);
     bank.push({
       id: `ge-en-${seq++}`,
       subject: 'english',
-      sourceTag: 'Chuẩn IOE',
+      sourceTag: 'Tiếng Anh 5 tuổi • Từ vựng',
       prompt: `"${w.vi}" trong tiếng Anh là từ nào?`,
       speechText: `${w.vi} trong tiếng Anh là từ nào nhỉ?`,
       englishSpeech: w.word,
       ...(w.colorHex ? { colorSwatch: w.colorHex } : { visualEmojis: [w.emoji] }),
-      options: [w.word, ...others],
-      correctIndex: 0,
-      hint: `Bắt đầu bằng chữ cái "${w.word[0].toUpperCase()}" đấy!`,
-      explanation: `${w.vi} trong tiếng Anh là "${w.word}"!`,
+      options: opts,
+      correctIndex: opts.indexOf(w.word),
+      hint: `Bấm "Nghe Tiếng Anh" — bắt đầu bằng chữ "${w.word[0]}"!`,
+      explanation: `${w.vi} ${w.emoji} trong tiếng Anh là "${w.word}"!`,
     });
   }
 
-  // 3. IOE Classic: Missing Letter in English word! (136 unique questions)
+  // 3. Phonics First Letter A-Z (Super friendly for 5-year-olds!) (116 unique questions)
   const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
-  for (const w of IOE_GIRL_WORDS) {
-    const upper = w.word.toUpperCase();
-    const pos = upper.length > 3 ? Math.floor(upper.length / 2) : upper.length - 1;
-    const answerChar = upper[pos];
-    const masked = upper
-      .split('')
-      .map((ch, idx) => (idx === pos ? '_' : ch))
-      .join(' ');
-    const fakeChars = shuffle(ALPHABET.filter((ch) => ch !== answerChar)).slice(0, 3);
+  for (const w of PRE_PRIMARY_EN_WORDS) {
+    const first = w.word[0].toUpperCase();
+    const fakes = shuffle(ALPHABET.filter((ch) => ch !== first)).slice(0, 3);
+    const opts = shuffle([first, ...fakes]);
     bank.push({
-      id: `ge-ml-${seq++}`,
+      id: `ge-abc-${seq++}`,
       subject: 'english',
-      sourceTag: 'Chuẩn IOE',
-      prompt: `Điền chữ cái tiếng Anh còn thiếu (${w.vi}): ${masked}`,
-      speechText: `Điền chữ cái còn thiếu cho từ ${w.vi}`,
+      sourceTag: 'Tiếng Anh 5 tuổi • Chữ cái ABC',
+      prompt: `Từ "${w.word}" (${w.vi}) bắt đầu bằng chữ cái nào?`,
+      speechText: `Từ ${w.word} bắt đầu bằng chữ cái nào nhỉ?`,
       englishSpeech: w.word,
       ...(w.colorHex ? { colorSwatch: w.colorHex } : { visualEmojis: [w.emoji] }),
-      options: [answerChar, ...fakeChars],
-      correctIndex: 0,
-      hint: `Bấm nghe phát âm từ "${w.word}" để đoán chữ cái bị thiếu nhé!`,
-      explanation: `Điền chữ "${answerChar}" ta được từ "${upper}" (${w.vi})!`,
+      options: opts,
+      correctIndex: opts.indexOf(first),
+      hint: `Nhìn chữ cái ĐẦU TIÊN đứng bên trái của từ "${w.word}" nhé!`,
+      explanation: `"${w.word}" bắt đầu bằng chữ "${first}"!`,
     });
   }
 
-  // 4. IOE Classic: Odd One Out (Chọn từ khác loại) (120 unique questions)
-  const cats = Array.from(new Set(IOE_GIRL_WORDS.map((w) => w.cat)));
-  for (let i = 0; i < 120; i++) {
+  // 4. Visual Counting 1..10 in English! (60 unique questions: 6 emojis x 10 numbers)
+  for (const item of COUNT_EMOJIS) {
+    for (let n = 1; n <= 10; n++) {
+      const correctWord = COUNT_WORDS[n - 1];
+      const wrongWords = shuffle(COUNT_WORDS.filter((cw) => cw !== correctWord)).slice(0, 3);
+      const opts = shuffle([correctWord, ...wrongWords]);
+      bank.push({
+        id: `ge-cnt-${seq++}`,
+        subject: 'english',
+        sourceTag: 'Tiếng Anh 5 tuổi • Đếm số 1–10',
+        prompt: `Đếm số ${item.name} và chọn số tiếng Anh đúng nhé!`,
+        speechText: `Con đếm xem có mấy ${item.name} và chọn số tiếng Anh đúng nhé!`,
+        englishSpeech: correctWord,
+        visualEmojis: Array(n).fill(item.e),
+        options: opts,
+        correctIndex: opts.indexOf(correctWord),
+        hint: `Có ${n} ${item.name}! Bấm "Nghe Tiếng Anh" để nghe số ${n} nhé!`,
+        explanation: `Có ${n} ${item.name} → "${correctWord}"!`,
+      });
+    }
+  }
+
+  // 5. Visual Odd One Out with Emojis (90 unique questions)
+  const cats = Array.from(new Set(PRE_PRIMARY_EN_WORDS.map((w) => w.cat)));
+  for (let i = 0; i < 90; i++) {
     const mainCat = cats[i % cats.length];
     const oddCat = cats[(i + 1 + (i % (cats.length - 1))) % cats.length];
-    const mainPool = IOE_GIRL_WORDS.filter((w) => w.cat === mainCat);
-    const oddPool = IOE_GIRL_WORDS.filter((w) => w.cat === oddCat);
+    const mainPool = PRE_PRIMARY_EN_WORDS.filter((w) => w.cat === mainCat);
+    const oddPool = PRE_PRIMARY_EN_WORDS.filter((w) => w.cat === oddCat);
     const start = (i * 3) % mainPool.length;
     const trio = [
       mainPool[start % mainPool.length],
@@ -277,31 +283,37 @@ export function getGirlEnglishBank(): QuizQuestion[] {
       mainPool[(start + 2) % mainPool.length],
     ];
     const odd = oddPool[i % oddPool.length];
+    const correctOpt = `${odd.emoji} ${odd.word}`;
+    const opts = shuffle([
+      correctOpt,
+      `${trio[0].emoji} ${trio[0].word}`,
+      `${trio[1].emoji} ${trio[1].word}`,
+      `${trio[2].emoji} ${trio[2].word}`,
+    ]);
     bank.push({
       id: `ge-odd-${seq++}`,
       subject: 'english',
-      sourceTag: 'Chuẩn IOE',
-      prompt: 'Chọn từ Tiếng Anh KHÁC LOẠI (Odd one out):',
-      speechText: 'Trong 4 từ tiếng Anh sau, từ nào khác loại với 3 từ còn lại?',
-      options: [
-        `${odd.word} (${odd.emoji})`,
-        `${trio[0].word} (${trio[0].emoji})`,
-        `${trio[1].word} (${trio[1].emoji})`,
-        `${trio[2].word} (${trio[2].emoji})`,
-      ],
-      correctIndex: 0,
-      hint: `Có 3 từ cùng thuộc nhóm "${mainCat}", còn 1 từ thuộc nhóm "${oddCat}"!`,
-      explanation: `"${odd.word}" (${odd.vi}) thuộc nhóm ${oddCat}, khác với 3 từ thuộc nhóm ${mainCat}!`,
+      sourceTag: 'Tiếng Anh 5 tuổi • Tìm hình khác',
+      prompt: 'Chọn hình & từ Tiếng Anh KHÁC NHÓM nhé:',
+      speechText: 'Trong 4 hình sau, hình nào khác nhóm với 3 hình còn lại?',
+      options: opts,
+      correctIndex: opts.indexOf(correctOpt),
+      hint: `Có 3 hình cùng nhóm "${mainCat}", chỉ 1 hình thuộc nhóm "${oddCat}"!`,
+      explanation: `${odd.emoji} ${odd.word} (${odd.vi}) thuộc nhóm ${oddCat}!`,
     });
   }
 
-  // 5. IOE Basic Dialogues & Sentences (20 questions)
-  for (const d of IOE_GIRL_DIALOGUES) {
+  // 6. Preschool Greetings (12 questions)
+  for (const g of PRE_PRIMARY_GREETINGS) {
+    const correctOpt = g.options[g.correctIndex];
+    const opts = shuffle(g.options);
     bank.push({
-      ...d,
-      id: `ge-dlg-${seq++}`,
+      ...g,
+      id: `ge-grt-${seq++}`,
       subject: 'english',
-      sourceTag: 'Chuẩn IOE',
+      sourceTag: 'Tiếng Anh 5 tuổi • Chào hỏi',
+      options: opts,
+      correctIndex: opts.indexOf(correctOpt),
     });
   }
 

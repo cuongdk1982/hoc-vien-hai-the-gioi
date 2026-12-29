@@ -1,290 +1,429 @@
 import { QuizQuestion } from '../../types';
 import { detectVietnameseTone, shuffle } from './utils';
 
-interface ViWordEntry {
+interface LetterItem {
+  lower: string;
+  upper: string;
+  readName: string;
+  example: string;
+  emoji: string;
+  clue: string;
+}
+
+const VI_ALPHABET_29: LetterItem[] = [
+  { lower: 'a', upper: 'A', readName: 'a', example: 'con cá', emoji: '🐟', clue: 'chữ cái đầu tiên trong bảng chữ cái' },
+  { lower: 'ă', upper: 'Ă', readName: 'á', example: 'mặt trăng', emoji: '🌙', clue: 'chữ a có chiếc trăng khuyết nhỏ trên đầu' },
+  { lower: 'â', upper: 'Â', readName: 'ớ', example: 'con gấu', emoji: '🐻', clue: 'chữ a đội chiếc mũ nón trên đầu' },
+  { lower: 'b', upper: 'B', readName: 'bờ', example: 'quả bóng', emoji: '🎈', clue: 'bờ trong từ quả bóng, búp bê' },
+  { lower: 'c', upper: 'C', readName: 'cờ', example: 'con cá', emoji: '🐟', clue: 'cờ trong từ con cá, quả cam' },
+  { lower: 'd', upper: 'D', readName: 'dờ', example: 'quả dâu', emoji: '🍓', clue: 'dờ trong từ quả dâu, dưa hấu' },
+  { lower: 'đ', upper: 'Đ', readName: 'đờ', example: 'đám mây', emoji: '☁️', clue: 'giống chữ d nhưng có nét gạch ngang ở trên' },
+  { lower: 'e', upper: 'E', readName: 'e', example: 'em bé', emoji: '👶', clue: 'e trong từ em bé, que kem' },
+  { lower: 'ê', upper: 'Ê', readName: 'ê', example: 'con ếch', emoji: '🐸', clue: 'chữ e đội thêm chiếc mũ nón xinh' },
+  { lower: 'g', upper: 'G', readName: 'gờ', example: 'con gà', emoji: '🐔', clue: 'gờ trong từ con gà, con gấu' },
+  { lower: 'h', upper: 'H', readName: 'hờ', example: 'bông hoa', emoji: '🌸', clue: 'hờ trong từ bông hoa, con hổ' },
+  { lower: 'i', upper: 'I', readName: 'i ngắn', example: 'bánh mì', emoji: '🍞', clue: 'chữ thẳng ngắn có dấu chấm tròn trên đầu' },
+  { lower: 'k', upper: 'K', readName: 'ca', example: 'cái kẹo', emoji: '🍬', clue: 'ca trong từ cái kẹo, que kem' },
+  { lower: 'l', upper: 'L', readName: 'lờ', example: 'chiếc lá', emoji: '🍃', clue: 'lờ trong từ chiếc lá, quả lê' },
+  { lower: 'm', upper: 'M', readName: 'mờ', example: 'con mèo', emoji: '🐱', clue: 'mờ trong từ con mèo, mẹ yêu' },
+  { lower: 'n', upper: 'N', readName: 'nờ', example: 'chiếc nơ', emoji: '🎀', clue: 'nờ trong từ chiếc nơ, cây nấm' },
+  { lower: 'o', upper: 'O', readName: 'o', example: 'con ong', emoji: '🐝', clue: 'O tròn như quả trứng gà' },
+  { lower: 'ô', upper: 'Ô', readName: 'ô', example: 'cái ô', emoji: '☂️', clue: 'Ô thì đội mũ' },
+  { lower: 'ơ', upper: 'Ơ', readName: 'ơ', example: 'quả bơ', emoji: '🥑', clue: 'Ơ thì thêm râu' },
+  { lower: 'p', upper: 'P', readName: 'pờ', example: 'đèn pin', emoji: '🔦', clue: 'pờ trong từ đèn pin' },
+  { lower: 'q', upper: 'Q', readName: 'cu', example: 'hộp quà', emoji: '🎁', clue: 'cu trong từ hộp quà' },
+  { lower: 'r', upper: 'R', readName: 'rờ', example: 'con rùa', emoji: '🐢', clue: 'rờ trong từ con rùa' },
+  { lower: 's', upper: 'S', readName: 'sờ', example: 'ngôi sao', emoji: '⭐', clue: 'sờ trong từ ngôi sao, sữa tươi' },
+  { lower: 't', upper: 'T', readName: 'tờ', example: 'quả táo', emoji: '🍎', clue: 'tờ trong từ quả táo, con tôm' },
+  { lower: 'u', upper: 'U', readName: 'u', example: 'đu đủ', emoji: '🍈', clue: 'u trong từ đu đủ, con cừu' },
+  { lower: 'ư', upper: 'Ư', readName: 'ư', example: 'sư tử', emoji: '🦁', clue: 'chữ u thêm râu xinh ở góc trên' },
+  { lower: 'v', upper: 'V', readName: 'vờ', example: 'con voi', emoji: '🐘', clue: 'vờ trong từ con voi, con vịt' },
+  { lower: 'x', upper: 'X', readName: 'xờ', example: 'xe đạp', emoji: '🚲', clue: 'xờ trong từ xe đạp, quả xoài' },
+  { lower: 'y', upper: 'Y', readName: 'i dài', example: 'cô y tá', emoji: '👩‍⚕️', clue: 'i dài trong từ cô y tá' },
+];
+
+interface PrePrimaryWord {
   full: string;
   keySyllable: string;
   emoji: string;
-  category: 'Con vật' | 'Trái cây & Món ăn' | 'Thiên nhiên' | 'Đồ vật';
-  missingStart?: { masked: string; answer: string; distractors: [string, string, string]; rule: string };
-  typoDistractors: [string, string, string];
+  cat: 'Con vật' | 'Trái cây & Đồ ăn' | 'Thiên nhiên' | 'Đồ vật';
+  firstChar?: { masked: string; answer: string; distractors: [string, string, string] };
 }
 
-// 132 authentic Vietnamese Grade 1 vocabulary words -> generates 520+ Trạng Nguyên questions!
-const VI_GRADE1_VOCAB: ViWordEntry[] = [
-  // Con vật (34)
-  { full: 'Con mèo', keySyllable: 'mèo', emoji: '🐱', category: 'Con vật', missingStart: { masked: 'Con __èo', answer: 'm', distractors: ['n', 'l', 'b'], rule: 'Mờ - eo - meo - huyền - mèo!' }, typoDistractors: ['Con meò', 'Con nèo', 'Con mều'] },
-  { full: 'Con chó', keySyllable: 'chó', emoji: '🐶', category: 'Con vật', missingStart: { masked: 'Con __ó', answer: 'ch', distractors: ['tr', 'c', 't'], rule: 'Chờ - o - cho - sắc - chó!' }, typoDistractors: ['Con tró', 'Con chỏ', 'Con có'] },
-  { full: 'Con thỏ', keySyllable: 'thỏ', emoji: '🐰', category: 'Con vật', missingStart: { masked: 'Con __ỏ', answer: 'th', distractors: ['t', 'ch', 'ph'], rule: 'Thờ - o - tho - hỏi - thỏ!' }, typoDistractors: ['Con thõ', 'Con tỏ', 'Con chỏ'] },
-  { full: 'Con bướm', keySyllable: 'bướm', emoji: '🦋', category: 'Con vật', missingStart: { masked: 'Con __ướm', answer: 'b', distractors: ['p', 'm', 'v'], rule: 'Bờ - ươm - bươm - sắc - bướm!' }, typoDistractors: ['Con bớm', 'Con mướm', 'Con búm'] },
-  { full: 'Con cá', keySyllable: 'cá', emoji: '🐟', category: 'Con vật', missingStart: { masked: 'Con __á', answer: 'c', distractors: ['k', 'q', 'g'], rule: 'Trước chữ a viết chữ c!' }, typoDistractors: ['Con ká', 'Con cả', 'Con gá'] },
-  { full: 'Con gà', keySyllable: 'gà', emoji: '🐔', category: 'Con vật', missingStart: { masked: 'Con __à', answer: 'g', distractors: ['gh', 'c', 'ng'], rule: 'Trước chữ a viết g đơn!' }, typoDistractors: ['Con ghà', 'Con gả', 'Con cà'] },
-  { full: 'Con vịt', keySyllable: 'vịt', emoji: '🦆', category: 'Con vật', missingStart: { masked: 'Con __ịt', answer: 'v', distractors: ['d', 'b', 'm'], rule: 'Vờ - it - vit - nặng - vịt!' }, typoDistractors: ['Con dịt', 'Con vịch', 'Con bịt'] },
-  { full: 'Con ong', keySyllable: 'ong', emoji: '🐝', category: 'Con vật', typoDistractors: ['Con ông', 'Con ưng', 'Con ăn'] },
-  { full: 'Con voi', keySyllable: 'voi', emoji: '🐘', category: 'Con vật', missingStart: { masked: 'Con __oi', answer: 'v', distractors: ['d', 'r', 'b'], rule: 'Vờ - oi - voi!' }, typoDistractors: ['Con doi', 'Con vôi', 'Con vơi'] },
-  { full: 'Con khỉ', keySyllable: 'khỉ', emoji: '🐒', category: 'Con vật', missingStart: { masked: 'Con __ỉ', answer: 'kh', distractors: ['k', 'h', 'ch'], rule: 'Khờ - i - khi - hỏi - khỉ!' }, typoDistractors: ['Con khĩ', 'Con kỉ', 'Con hỉ'] },
-  { full: 'Con ngựa', keySyllable: 'ngựa', emoji: '🐴', category: 'Con vật', missingStart: { masked: 'Con __ựa', answer: 'ng', distractors: ['ngh', 'nh', 'g'], rule: 'Trước chữ ư viết ng đơn!' }, typoDistractors: ['Con nghựa', 'Con ngữa', 'Con nhựa'] },
-  { full: 'Con rùa', keySyllable: 'rùa', emoji: '🐢', category: 'Con vật', missingStart: { masked: 'Con __ùa', answer: 'r', distractors: ['d', 'gi', 'l'], rule: 'Rờ - ua - rua - huyền - rùa!' }, typoDistractors: ['Con dùa', 'Con giùa', 'Con rủa'] },
-  { full: 'Con gấu', keySyllable: 'gấu', emoji: '🐻', category: 'Con vật', missingStart: { masked: 'Con __ấu', answer: 'g', distractors: ['gh', 'c', 'k'], rule: 'Trước chữ â viết g đơn!' }, typoDistractors: ['Con ghấu', 'Con gáu', 'Con cấu'] },
-  { full: 'Con chim', keySyllable: 'chim', emoji: '🐦', category: 'Con vật', missingStart: { masked: 'Con __im', answer: 'ch', distractors: ['tr', 't', 'nh'], rule: 'Chờ - im - chim!' }, typoDistractors: ['Con trim', 'Con chiêm', 'Con tim'] },
-  { full: 'Con nhím', keySyllable: 'nhím', emoji: '🦔', category: 'Con vật', missingStart: { masked: 'Con __ím', answer: 'nh', distractors: ['ng', 'n', 'm'], rule: 'Nhờ - im - nhim - sắc - nhím!' }, typoDistractors: ['Con ním', 'Con ngím', 'Con nhĩm'] },
-  { full: 'Con hổ', keySyllable: 'hổ', emoji: '🐯', category: 'Con vật', missingStart: { masked: 'Con __ổ', answer: 'h', distractors: ['kh', 'c', 't'], rule: 'Hờ - ô - hô - hỏi - hổ!' }, typoDistractors: ['Con hỗ', 'Con hỏ', 'Con cổ'] },
-  { full: 'Con bò', keySyllable: 'bò', emoji: '🐮', category: 'Con vật', missingStart: { masked: 'Con __ò', answer: 'b', distractors: ['p', 'd', 'm'], rule: 'Bờ - o - bo - huyền - bò!' }, typoDistractors: ['Con bỏ', 'Con pờ', 'Con dò'] },
-  { full: 'Con lợn', keySyllable: 'lợn', emoji: '🐷', category: 'Con vật', missingStart: { masked: 'Con __ợn', answer: 'l', distractors: ['n', 'm', 'r'], rule: 'Lờ - ơn - lơn - nặng - lợn!' }, typoDistractors: ['Con nợn', 'Con lận', 'Con lỡn'] },
-  { full: 'Con cừu', keySyllable: 'cừu', emoji: '🐑', category: 'Con vật', missingStart: { masked: 'Con __ừu', answer: 'c', distractors: ['k', 'q', 'g'], rule: 'Trước chữ ư viết c!' }, typoDistractors: ['Con kừu', 'Con cùi', 'Con cửu'] },
-  { full: 'Con ếch', keySyllable: 'ếch', emoji: '🐸', category: 'Con vật', typoDistractors: ['Con ếc', 'Con ệch', 'Con ích'] },
-  { full: 'Con cua', keySyllable: 'cua', emoji: '🦀', category: 'Con vật', missingStart: { masked: 'Con __ua', answer: 'c', distractors: ['k', 'q', 'g'], rule: 'Trước chữ u viết c!' }, typoDistractors: ['Con kua', 'Con của', 'Con qua'] },
-  { full: 'Con tôm', keySyllable: 'tôm', emoji: '🦐', category: 'Con vật', missingStart: { masked: 'Con __ôm', answer: 't', distractors: ['th', 'tr', 'c'], rule: 'Tờ - ôm - tôm!' }, typoDistractors: ['Con thơm', 'Con tơm', 'Con trôm'] },
-  { full: 'Con ốc', keySyllable: 'ốc', emoji: '🐌', category: 'Con vật', typoDistractors: ['Con ộc', 'Con óc', 'Con ức'] },
-  { full: 'Con sư tử', keySyllable: 'tử', emoji: '🦁', category: 'Con vật', missingStart: { masked: 'Con __ư tử', answer: 's', distractors: ['x', 'ch', 't'], rule: 'Sư tử viết bằng chữ s!' }, typoDistractors: ['Con xư tử', 'Con sư tữ', 'Con xư tữ'] },
-  { full: 'Con hươu', keySyllable: 'hươu', emoji: '🦌', category: 'Con vật', missingStart: { masked: 'Con __ươu', answer: 'h', distractors: ['kh', 'n', 'm'], rule: 'Hờ - ươu - hươu!' }, typoDistractors: ['Con hưu', 'Con hươn', 'Con khươu'] },
-  { full: 'Con cáo', keySyllable: 'cáo', emoji: '🦊', category: 'Con vật', missingStart: { masked: 'Con __áo', answer: 'c', distractors: ['k', 'g', 't'], rule: 'Cờ - ao - cao - sắc - cáo!' }, typoDistractors: ['Con káo', 'Con cáu', 'Con cạo'] },
-  { full: 'Con sóc', keySyllable: 'sóc', emoji: '🐿️', category: 'Con vật', missingStart: { masked: 'Con __óc', answer: 's', distractors: ['x', 'ch', 'c'], rule: 'Sờ - oc - soc - sắc - sóc!' }, typoDistractors: ['Con xóc', 'Con sốc', 'Con sọc'] },
-  { full: 'Cá heo', keySyllable: 'heo', emoji: '🐬', category: 'Con vật', missingStart: { masked: 'Cá __eo', answer: 'h', distractors: ['k', 'm', 'l'], rule: 'Hờ - eo - heo!' }, typoDistractors: ['Cá hêu', 'Cá hẻo', 'Cá keo'] },
-  { full: 'Bạch tuộc', keySyllable: 'tuộc', emoji: '🐙', category: 'Con vật', missingStart: { masked: 'Bạch __uộc', answer: 't', distractors: ['th', 'c', 'tr'], rule: 'Tờ - uôc - tuôc - nặng - tuộc!' }, typoDistractors: ['Bạch tột', 'Bạch buộc', 'Bạch thuộc'] },
-  { full: 'Thiên nga', keySyllable: 'nga', emoji: '🦢', category: 'Con vật', missingStart: { masked: 'Thiên __a', answer: 'ng', distractors: ['ngh', 'nh', 'g'], rule: 'Trước chữ a viết ng đơn!' }, typoDistractors: ['Thiên ngha', 'Thiên nha', 'Thiêng nga'] },
-  { full: 'Gấu trúc', keySyllable: 'trúc', emoji: '🐼', category: 'Con vật', missingStart: { masked: 'Gấu __úc', answer: 'tr', distractors: ['ch', 't', 'c'], rule: 'Gấu trúc ăn lá trúc viết bằng tr!' }, typoDistractors: ['Gấu chúc', 'Gấu túc', 'Gáu trúc'] },
-  { full: 'Kỳ lân', keySyllable: 'lân', emoji: '🦄', category: 'Con vật', missingStart: { masked: 'Kỳ __ân', answer: 'l', distractors: ['n', 'm', 'v'], rule: 'Lờ - ân - lân!' }, typoDistractors: ['Kỳ nân', 'Cỳ lân', 'Kỳ lăng'] },
-  { full: 'Chim cú', keySyllable: 'cú', emoji: '🦉', category: 'Con vật', missingStart: { masked: 'Chim __ú', answer: 'c', distractors: ['k', 'q', 'g'], rule: 'Trước chữ u viết c!' }, typoDistractors: ['Chim kú', 'Chim cũ', 'Trim cú'] },
-  { full: 'Chim công', keySyllable: 'công', emoji: '🦚', category: 'Con vật', missingStart: { masked: 'Chim __ông', answer: 'c', distractors: ['k', 'g', 't'], rule: 'Cờ - ông - công!' }, typoDistractors: ['Chim kông', 'Chim côn', 'Trim công'] },
+// 96 familiar, kid-friendly everyday words for 5-year-olds (clear single-letter beginnings, NO tricky Grade 2 spelling traps!)
+const PRE_PRIMARY_WORDS: PrePrimaryWord[] = [
+  // Con vật (26)
+  { full: 'Con mèo', keySyllable: 'mèo', emoji: '🐱', cat: 'Con vật', firstChar: { masked: 'Con __èo', answer: 'm', distractors: ['b', 'c', 't'] } },
+  { full: 'Con chó', keySyllable: 'chó', emoji: '🐶', cat: 'Con vật' },
+  { full: 'Con thỏ', keySyllable: 'thỏ', emoji: '🐰', cat: 'Con vật' },
+  { full: 'Con cá', keySyllable: 'cá', emoji: '🐟', cat: 'Con vật', firstChar: { masked: 'Con __á', answer: 'c', distractors: ['b', 'm', 'l'] } },
+  { full: 'Con gà', keySyllable: 'gà', emoji: '🐔', cat: 'Con vật', firstChar: { masked: 'Con __à', answer: 'g', distractors: ['m', 'b', 't'] } },
+  { full: 'Con vịt', keySyllable: 'vịt', emoji: '🦆', cat: 'Con vật', firstChar: { masked: 'Con __ịt', answer: 'v', distractors: ['m', 'c', 'h'] } },
+  { full: 'Con ong', keySyllable: 'ong', emoji: '🐝', cat: 'Con vật', firstChar: { masked: 'Con __ng', answer: 'o', distractors: ['a', 'u', 'i'] } },
+  { full: 'Con voi', keySyllable: 'voi', emoji: '🐘', cat: 'Con vật', firstChar: { masked: 'Con __oi', answer: 'v', distractors: ['b', 'c', 'm'] } },
+  { full: 'Con rùa', keySyllable: 'rùa', emoji: '🐢', cat: 'Con vật', firstChar: { masked: 'Con __ùa', answer: 'r', distractors: ['m', 'b', 'c'] } },
+  { full: 'Con gấu', keySyllable: 'gấu', emoji: '🐻', cat: 'Con vật', firstChar: { masked: 'Con __ấu', answer: 'g', distractors: ['m', 'c', 't'] } },
+  { full: 'Con hổ', keySyllable: 'hổ', emoji: '🐯', cat: 'Con vật', firstChar: { masked: 'Con __ổ', answer: 'h', distractors: ['b', 'm', 'c'] } },
+  { full: 'Con bò', keySyllable: 'bò', emoji: '🐮', cat: 'Con vật', firstChar: { masked: 'Con __ò', answer: 'b', distractors: ['m', 'c', 't'] } },
+  { full: 'Con lợn', keySyllable: 'lợn', emoji: '🐷', cat: 'Con vật', firstChar: { masked: 'Con __ợn', answer: 'l', distractors: ['b', 'c', 'h'] } },
+  { full: 'Con ếch', keySyllable: 'ếch', emoji: '🐸', cat: 'Con vật', firstChar: { masked: 'Con __ch', answer: 'ế', distractors: ['a', 'o', 'u'] } },
+  { full: 'Con cua', keySyllable: 'cua', emoji: '🦀', cat: 'Con vật', firstChar: { masked: 'Con __ua', answer: 'c', distractors: ['b', 'm', 't'] } },
+  { full: 'Con tôm', keySyllable: 'tôm', emoji: '🦐', cat: 'Con vật', firstChar: { masked: 'Con __ôm', answer: 't', distractors: ['b', 'm', 'h'] } },
+  { full: 'Con ốc', keySyllable: 'ốc', emoji: '🐌', cat: 'Con vật', firstChar: { masked: 'Con __c', answer: 'ố', distractors: ['a', 'e', 'i'] } },
+  { full: 'Con cáo', keySyllable: 'cáo', emoji: '🦊', cat: 'Con vật', firstChar: { masked: 'Con __áo', answer: 'c', distractors: ['m', 'b', 'h'] } },
+  { full: 'Con sóc', keySyllable: 'sóc', emoji: '🐿️', cat: 'Con vật', firstChar: { masked: 'Con __óc', answer: 's', distractors: ['b', 'm', 'h'] } },
+  { full: 'Con bướm', keySyllable: 'bướm', emoji: '🦋', cat: 'Con vật', firstChar: { masked: 'Con __ướm', answer: 'b', distractors: ['c', 'm', 'h'] } },
+  { full: 'Con chim', keySyllable: 'chim', emoji: '🐦', cat: 'Con vật' },
+  { full: 'Con khỉ', keySyllable: 'khỉ', emoji: '🐒', cat: 'Con vật' },
+  { full: 'Con ngựa', keySyllable: 'ngựa', emoji: '🐴', cat: 'Con vật' },
+  { full: 'Cá heo', keySyllable: 'heo', emoji: '🐬', cat: 'Con vật', firstChar: { masked: 'Cá __eo', answer: 'h', distractors: ['b', 't', 'c'] } },
+  { full: 'Kỳ lân', keySyllable: 'lân', emoji: '🦄', cat: 'Con vật', firstChar: { masked: 'Kỳ __ân', answer: 'l', distractors: ['b', 'm', 'c'] } },
+  { full: 'Chim cú', keySyllable: 'cú', emoji: '🦉', cat: 'Con vật', firstChar: { masked: 'Chim __ú', answer: 'c', distractors: ['b', 'm', 'h'] } },
 
-  // Trái cây & Món ăn (34)
-  { full: 'Quả táo', keySyllable: 'táo', emoji: '🍎', category: 'Trái cây & Món ăn', missingStart: { masked: 'Quả __áo', answer: 't', distractors: ['th', 'tr', 'c'], rule: 'Tờ - ao - tao - sắc - táo!' }, typoDistractors: ['Quả táu', 'Quả tháo', 'Quả tạo'] },
-  { full: 'Quả cam', keySyllable: 'cam', emoji: '🍊', category: 'Trái cây & Món ăn', missingStart: { masked: 'Quả __am', answer: 'c', distractors: ['k', 'q', 'g'], rule: 'Trước chữ a viết c!' }, typoDistractors: ['Quả kam', 'Quả căm', 'Quả gam'] },
-  { full: 'Quả dâu', keySyllable: 'dâu', emoji: '🍓', category: 'Trái cây & Món ăn', missingStart: { masked: 'Quả __âu', answer: 'd', distractors: ['r', 'gi', 'đ'], rule: 'Dờ - âu - dâu!' }, typoDistractors: ['Quả râu', 'Quả giâu', 'Quả đau'] },
-  { full: 'Quả chuối', keySyllable: 'chuối', emoji: '🍌', category: 'Trái cây & Món ăn', missingStart: { masked: 'Quả __uối', answer: 'ch', distractors: ['tr', 't', 'c'], rule: 'Chờ - uôi - chuôi - sắc - chuối!' }, typoDistractors: ['Quả truối', 'Quả chối', 'Quả chúi'] },
-  { full: 'Quả nho', keySyllable: 'nho', emoji: '🍇', category: 'Trái cây & Món ăn', missingStart: { masked: 'Quả __o', answer: 'nh', distractors: ['ng', 'n', 'ch'], rule: 'Nhờ - o - nho!' }, typoDistractors: ['Quả ngo', 'Quả no', 'Quả nhỏ'] },
-  { full: 'Dưa hấu', keySyllable: 'hấu', emoji: '🍉', category: 'Trái cây & Món ăn', missingStart: { masked: '__ưa hấu', answer: 'D', distractors: ['Đ', 'R', 'Gi'], rule: 'Dưa hấu viết bằng chữ D!' }, typoDistractors: ['Đưa hấu', 'Dưa háu', 'Rưa hấu'] },
-  { full: 'Quả đào', keySyllable: 'đào', emoji: '🍑', category: 'Trái cây & Món ăn', missingStart: { masked: 'Quả __ào', answer: 'đ', distractors: ['d', 't', 'b'], rule: 'Đờ - ao - đao - huyền - đào!' }, typoDistractors: ['Quả dào', 'Quả đàu', 'Quả đảo'] },
-  { full: 'Quả lê', keySyllable: 'lê', emoji: '🍐', category: 'Trái cây & Món ăn', missingStart: { masked: 'Quả __ê', answer: 'l', distractors: ['n', 'm', 'r'], rule: 'Lờ - ê - lê!' }, typoDistractors: ['Quả nê', 'Quả lể', 'Quả lề'] },
-  { full: 'Quả dứa', keySyllable: 'dứa', emoji: '🍍', category: 'Trái cây & Món ăn', missingStart: { masked: 'Quả __ứa', answer: 'd', distractors: ['đ', 'r', 'gi'], rule: 'Dờ - ưa - dưa - sắc - dứa!' }, typoDistractors: ['Quả đứa', 'Quả rứa', 'Quả dữa'] },
-  { full: 'Quả chanh', keySyllable: 'chanh', emoji: '🍋', category: 'Trái cây & Món ăn', missingStart: { masked: 'Quả __anh', answer: 'ch', distractors: ['tr', 'c', 't'], rule: 'Chờ - anh - chanh!' }, typoDistractors: ['Quả tranh', 'Quả căn', 'Quả chảnh'] },
-  { full: 'Quả xoài', keySyllable: 'xoài', emoji: '🥭', category: 'Trái cây & Món ăn', missingStart: { masked: 'Quả __oài', answer: 'x', distractors: ['s', 'ch', 'th'], rule: 'Quả xoài viết bằng chữ x!' }, typoDistractors: ['Quả soài', 'Quả xoày', 'Quả xòi'] },
-  { full: 'Quả dừa', keySyllable: 'dừa', emoji: '🥥', category: 'Trái cây & Món ăn', missingStart: { masked: 'Quả __ừa', answer: 'd', distractors: ['đ', 'r', 'gi'], rule: 'Dờ - ưa - dưa - huyền - dừa!' }, typoDistractors: ['Quả đừa', 'Quả rừa', 'Quả dửa'] },
-  { full: 'Củ cà rốt', keySyllable: 'rốt', emoji: '🥕', category: 'Trái cây & Món ăn', missingStart: { masked: 'Củ __à rốt', answer: 'c', distractors: ['k', 'q', 'g'], rule: 'Trước chữ a viết c!' }, typoDistractors: ['Củ kà rốt', 'Củ cà dốt', 'Củ cà rốc'] },
-  { full: 'Bắp ngô', keySyllable: 'ngô', emoji: '🌽', category: 'Trái cây & Món ăn', missingStart: { masked: 'Bắp __ô', answer: 'ng', distractors: ['ngh', 'nh', 'g'], rule: 'Trước chữ ô viết ng đơn!' }, typoDistractors: ['Bắp nghô', 'Bắp nhô', 'Bắc ngô'] },
-  { full: 'Cà chua', keySyllable: 'chua', emoji: '🍅', category: 'Trái cây & Món ăn', missingStart: { masked: 'Cà __ua', answer: 'ch', distractors: ['tr', 'c', 't'], rule: 'Chờ - ua - chua!' }, typoDistractors: ['Cà trua', 'Kà chua', 'Cà chưa'] },
-  { full: 'Bánh kem', keySyllable: 'bánh', emoji: '🎂', category: 'Trái cây & Món ăn', missingStart: { masked: 'Bánh __em', answer: 'k', distractors: ['c', 'q', 'g'], rule: 'Trước chữ e viết k!' }, typoDistractors: ['Bánh cem', 'Bánh kêm', 'Bảnh kem'] },
-  { full: 'Cái kẹo', keySyllable: 'kẹo', emoji: '🍬', category: 'Trái cây & Món ăn', missingStart: { masked: 'Cái __ẹo', answer: 'k', distractors: ['c', 'q', 'h'], rule: 'Trước chữ e viết k!' }, typoDistractors: ['Cái cẹo', 'Cái kệu', 'Cái kẻo'] },
-  { full: 'Hộp sữa', keySyllable: 'sữa', emoji: '🥛', category: 'Trái cây & Món ăn', missingStart: { masked: 'Hộp __ữa', answer: 's', distractors: ['x', 'ch', 'th'], rule: 'Hộp sữa viết bằng chữ s và dấu ngã!' }, typoDistractors: ['Hộp xữa', 'Hộp sửa', 'Hộp sứa'] },
-  { full: 'Que kem', keySyllable: 'kem', emoji: '🍦', category: 'Trái cây & Món ăn', missingStart: { masked: 'Que __em', answer: 'k', distractors: ['c', 'q', 'g'], rule: 'Trước chữ e viết k!' }, typoDistractors: ['Que cem', 'Que kêm', 'Quê kem'] },
-  { full: 'Bánh mì', keySyllable: 'mì', emoji: '🍞', category: 'Trái cây & Món ăn', missingStart: { masked: 'Bánh __ì', answer: 'm', distractors: ['n', 'l', 'b'], rule: 'Mờ - i - mi - huyền - mì!' }, typoDistractors: ['Bánh nì', 'Bánh mỳ', 'Bảnh mì'] },
-  { full: 'Bát cơm', keySyllable: 'cơm', emoji: '🍚', category: 'Trái cây & Món ăn', missingStart: { masked: 'Bát __ơm', answer: 'c', distractors: ['k', 'g', 't'], rule: 'Trước chữ ơ viết c!' }, typoDistractors: ['Bát kơm', 'Bác cơm', 'Bát cớm'] },
-  { full: 'Quả trứng', keySyllable: 'trứng', emoji: '🥚', category: 'Trái cây & Món ăn', missingStart: { masked: 'Quả __ứng', answer: 'tr', distractors: ['ch', 't', 'c'], rule: 'Trờ - ưng - trưng - sắc - trứng!' }, typoDistractors: ['Quả chứng', 'Quả tứng', 'Quả trững'] },
-  { full: 'Mật ong', keySyllable: 'mật', emoji: '🍯', category: 'Trái cây & Món ăn', missingStart: { masked: '__ật ong', answer: 'M', distractors: ['N', 'L', 'B'], rule: 'Mờ - ât - mât - nặng - mật!' }, typoDistractors: ['Nật ong', 'Mậc ong', 'Mật ông'] },
-  { full: 'Kẹo mút', keySyllable: 'mút', emoji: '🍭', category: 'Trái cây & Món ăn', missingStart: { masked: 'Kẹo __út', answer: 'm', distractors: ['n', 'b', 'v'], rule: 'Mờ - ut - mut - sắc - mút!' }, typoDistractors: ['Cẹo mút', 'Kẹo múc', 'Kẹo nút'] },
-  { full: 'Bánh quy', keySyllable: 'quy', emoji: '🍪', category: 'Trái cây & Món ăn', missingStart: { masked: 'Bánh __uy', answer: 'q', distractors: ['c', 'k', 'g'], rule: 'Quờ - uy - quy!' }, typoDistractors: ['Bánh cui', 'Bánh kuy', 'Bánh quý'] },
-  { full: 'Quả bơ', keySyllable: 'bơ', emoji: '🥑', category: 'Trái cây & Món ăn', missingStart: { masked: 'Quả __ơ', answer: 'b', distractors: ['p', 'd', 'v'], rule: 'Bờ - ơ - bơ!' }, typoDistractors: ['Quả pơ', 'Quả bờ', 'Quả bỏ'] },
-  { full: 'Quả ớt', keySyllable: 'ớt', emoji: '🌶️', category: 'Trái cây & Món ăn', typoDistractors: ['Quả ớc', 'Quả ợt', 'Quả ất'] },
-  { full: 'Củ khoai', keySyllable: 'khoai', emoji: '🍠', category: 'Trái cây & Món ăn', missingStart: { masked: 'Củ __oai', answer: 'kh', distractors: ['k', 'h', 'ch'], rule: 'Khờ - oai - khoai!' }, typoDistractors: ['Củ koai', 'Củ hoai', 'Củ khoay'] },
-  { full: 'Cây nấm', keySyllable: 'nấm', emoji: '🍄', category: 'Trái cây & Món ăn', missingStart: { masked: 'Cây __ấm', answer: 'n', distractors: ['l', 'm', 'nh'], rule: 'Nờ - âm - nâm - sắc - nấm!' }, typoDistractors: ['Cây lắm', 'Cây nầm', 'Cây nẩm'] },
-  { full: 'Bánh chưng', keySyllable: 'chưng', emoji: '🟩', category: 'Trái cây & Món ăn', missingStart: { masked: 'Bánh __ưng', answer: 'ch', distractors: ['tr', 't', 'c'], rule: 'Bánh chưng ngày Tết viết bằng ch!' }, typoDistractors: ['Bánh trưng', 'Bánh chừng', 'Bảnh chưng'] },
-  { full: 'Quả nhãn', keySyllable: 'nhãn', emoji: '🟤', category: 'Trái cây & Món ăn', missingStart: { masked: 'Quả __ãn', answer: 'nh', distractors: ['n', 'ng', 'm'], rule: 'Nhờ - an - nhan - ngã - nhãn!' }, typoDistractors: ['Quả nhản', 'Quả nãn', 'Quả ngãn'] },
-  { full: 'Quả vải', keySyllable: 'vải', emoji: '🍒', category: 'Trái cây & Món ăn', missingStart: { masked: 'Quả __ải', answer: 'v', distractors: ['d', 'b', 'm'], rule: 'Vờ - ai - vai - hỏi - vải!' }, typoDistractors: ['Quả vãi', 'Quả dải', 'Quả bải'] },
-  { full: 'Quả mít', keySyllable: 'mít', emoji: '🍈', category: 'Trái cây & Món ăn', missingStart: { masked: 'Quả __ít', answer: 'm', distractors: ['n', 'b', 'v'], rule: 'Mờ - it - mit - sắc - mít!' }, typoDistractors: ['Quả nít', 'Quả mích', 'Quả mịt'] },
-  { full: 'Bánh bao', keySyllable: 'bao', emoji: '🥟', category: 'Trái cây & Món ăn', missingStart: { masked: 'Bánh __ao', answer: 'b', distractors: ['p', 'd', 'v'], rule: 'Bờ - ao - bao!' }, typoDistractors: ['Bánh pau', 'Bánh bau', 'Bánh báo'] },
+  // Trái cây & Đồ ăn (24)
+  { full: 'Quả táo', keySyllable: 'táo', emoji: '🍎', cat: 'Trái cây & Đồ ăn', firstChar: { masked: 'Quả __áo', answer: 't', distractors: ['b', 'm', 'h'] } },
+  { full: 'Quả cam', keySyllable: 'cam', emoji: '🍊', cat: 'Trái cây & Đồ ăn', firstChar: { masked: 'Quả __am', answer: 'c', distractors: ['b', 'm', 't'] } },
+  { full: 'Quả dâu', keySyllable: 'dâu', emoji: '🍓', cat: 'Trái cây & Đồ ăn', firstChar: { masked: 'Quả __âu', answer: 'd', distractors: ['b', 'm', 'c'] } },
+  { full: 'Quả đào', keySyllable: 'đào', emoji: '🍑', cat: 'Trái cây & Đồ ăn', firstChar: { masked: 'Quả __ào', answer: 'đ', distractors: ['b', 'm', 'c'] } },
+  { full: 'Quả lê', keySyllable: 'lê', emoji: '🍐', cat: 'Trái cây & Đồ ăn', firstChar: { masked: 'Quả __ê', answer: 'l', distractors: ['b', 'c', 'h'] } },
+  { full: 'Quả bơ', keySyllable: 'bơ', emoji: '🥑', cat: 'Trái cây & Đồ ăn', firstChar: { masked: 'Quả __ơ', answer: 'b', distractors: ['c', 'm', 't'] } },
+  { full: 'Quả nho', keySyllable: 'nho', emoji: '🍇', cat: 'Trái cây & Đồ ăn' },
+  { full: 'Quả chuối', keySyllable: 'chuối', emoji: '🍌', cat: 'Trái cây & Đồ ăn' },
+  { full: 'Dưa hấu', keySyllable: 'hấu', emoji: '🍉', cat: 'Trái cây & Đồ ăn', firstChar: { masked: 'Dưa __ấu', answer: 'h', distractors: ['b', 'm', 'c'] } },
+  { full: 'Quả dứa', keySyllable: 'dứa', emoji: '🍍', cat: 'Trái cây & Đồ ăn', firstChar: { masked: 'Quả __ứa', answer: 'd', distractors: ['b', 'm', 'c'] } },
+  { full: 'Quả dừa', keySyllable: 'dừa', emoji: '🥥', cat: 'Trái cây & Đồ ăn', firstChar: { masked: 'Quả __ừa', answer: 'd', distractors: ['b', 'm', 'h'] } },
+  { full: 'Quả xoài', keySyllable: 'xoài', emoji: '🥭', cat: 'Trái cây & Đồ ăn', firstChar: { masked: 'Quả __oài', answer: 'x', distractors: ['b', 'm', 'h'] } },
+  { full: 'Quả mít', keySyllable: 'mít', emoji: '🍈', cat: 'Trái cây & Đồ ăn', firstChar: { masked: 'Quả __ít', answer: 'm', distractors: ['b', 'c', 'h'] } },
+  { full: 'Quả ớt', keySyllable: 'ớt', emoji: '🌶️', cat: 'Trái cây & Đồ ăn', firstChar: { masked: 'Quả __t', answer: 'ớ', distractors: ['a', 'u', 'i'] } },
+  { full: 'Bánh kem', keySyllable: 'kem', emoji: '🎂', cat: 'Trái cây & Đồ ăn', firstChar: { masked: 'Bánh __em', answer: 'k', distractors: ['b', 'm', 'h'] } },
+  { full: 'Cái kẹo', keySyllable: 'kẹo', emoji: '🍬', cat: 'Trái cây & Đồ ăn', firstChar: { masked: 'Cái __ẹo', answer: 'k', distractors: ['b', 'm', 't'] } },
+  { full: 'Hộp sữa', keySyllable: 'sữa', emoji: '🥛', cat: 'Trái cây & Đồ ăn', firstChar: { masked: 'Hộp __ữa', answer: 's', distractors: ['b', 'm', 't'] } },
+  { full: 'Bánh mì', keySyllable: 'mì', emoji: '🍞', cat: 'Trái cây & Đồ ăn', firstChar: { masked: 'Bánh __ì', answer: 'm', distractors: ['b', 'c', 'h'] } },
+  { full: 'Bát cơm', keySyllable: 'cơm', emoji: '🍚', cat: 'Trái cây & Đồ ăn', firstChar: { masked: 'Bát __ơm', answer: 'c', distractors: ['b', 'm', 'h'] } },
+  { full: 'Cây nấm', keySyllable: 'nấm', emoji: '🍄', cat: 'Trái cây & Đồ ăn', firstChar: { masked: 'Cây __ấm', answer: 'n', distractors: ['b', 'c', 't'] } },
+  { full: 'Bánh bao', keySyllable: 'bao', emoji: '🥟', cat: 'Trái cây & Đồ ăn', firstChar: { masked: 'Bánh __ao', answer: 'b', distractors: ['m', 'c', 't'] } },
+  { full: 'Mật ong', keySyllable: 'mật', emoji: '🍯', cat: 'Trái cây & Đồ ăn', firstChar: { masked: '__ật ong', answer: 'M', distractors: ['B', 'C', 'H'] } },
+  { full: 'Que kem', keySyllable: 'kem', emoji: '🍦', cat: 'Trái cây & Đồ ăn', firstChar: { masked: 'Que __em', answer: 'k', distractors: ['b', 'm', 't'] } },
+  { full: 'Quả trứng', keySyllable: 'trứng', emoji: '🥚', cat: 'Trái cây & Đồ ăn' },
 
-  // Thiên nhiên (32)
-  { full: 'Cây hoa', keySyllable: 'hoa', emoji: '🌸', category: 'Thiên nhiên', missingStart: { masked: 'Cây __oa', answer: 'h', distractors: ['k', 'm', 'n'], rule: 'Hờ - oa - hoa!' }, typoDistractors: ['Cây khoa', 'Cây họa', 'Cây hoan'] },
-  { full: 'Ngôi sao', keySyllable: 'sao', emoji: '⭐', category: 'Thiên nhiên', missingStart: { masked: 'Ngôi __ao', answer: 's', distractors: ['x', 'ch', 't'], rule: 'Ngôi sao trên trời viết bằng s!' }, typoDistractors: ['Ngôi xao', 'Ngôi sau', 'Ngôi sáo'] },
-  { full: 'Cầu vồng', keySyllable: 'vồng', emoji: '🌈', category: 'Thiên nhiên', missingStart: { masked: 'Cầu __ồng', answer: 'v', distractors: ['b', 'd', 'ph'], rule: 'Vờ - ông - vông - huyền - vồng!' }, typoDistractors: ['Cầu vòng', 'Cầu bồng', 'Càu vồng'] },
-  { full: 'Mặt trời', keySyllable: 'trời', emoji: '☀️', category: 'Thiên nhiên', missingStart: { masked: 'Mặt __ời', answer: 'tr', distractors: ['ch', 't', 'c'], rule: 'Trờ - ơi - trơi - huyền - trời!' }, typoDistractors: ['Mặt chời', 'Mặc trời', 'Mặt trơi'] },
-  { full: 'Mặt trăng', keySyllable: 'trăng', emoji: '🌙', category: 'Thiên nhiên', missingStart: { masked: 'Mặt __ăng', answer: 'tr', distractors: ['ch', 't', 'c'], rule: 'Trờ - ăng - trăng!' }, typoDistractors: ['Mặt chăng', 'Mặt trăn', 'Mặc trăng'] },
-  { full: 'Đám mây', keySyllable: 'mây', emoji: '☁️', category: 'Thiên nhiên', missingStart: { masked: 'Đám __ây', answer: 'm', distractors: ['n', 'l', 'b'], rule: 'Mờ - ây - mây!' }, typoDistractors: ['Đám nây', 'Đám máy', 'Đám mơi'] },
-  { full: 'Cơn mưa', keySyllable: 'mưa', emoji: '🌧️', category: 'Thiên nhiên', missingStart: { masked: 'Cơn __ưa', answer: 'm', distractors: ['n', 'b', 'v'], rule: 'Mờ - ưa - mưa!' }, typoDistractors: ['Cơn nưa', 'Cơn mừa', 'Cơn mía'] },
-  { full: 'Bông sen', keySyllable: 'sen', emoji: '🪷', category: 'Thiên nhiên', missingStart: { masked: 'Bông __en', answer: 's', distractors: ['x', 'ch', 't'], rule: 'Hoa sen viết bằng chữ s!' }, typoDistractors: ['Bông xen', 'Bông sên', 'Bông sẹn'] },
-  { full: 'Hoa hồng', keySyllable: 'hồng', emoji: '🌹', category: 'Thiên nhiên', missingStart: { masked: 'Hoa __ồng', answer: 'h', distractors: ['kh', 'c', 'm'], rule: 'Hờ - ông - hông - huyền - hồng!' }, typoDistractors: ['Hoa hòng', 'Hoa khồng', 'Hoa hổng'] },
-  { full: 'Hoa cúc', keySyllable: 'cúc', emoji: '🌼', category: 'Thiên nhiên', missingStart: { masked: 'Hoa __úc', answer: 'c', distractors: ['k', 'q', 'g'], rule: 'Trước chữ u viết c!' }, typoDistractors: ['Hoa kúc', 'Hoa cút', 'Hoa cục'] },
-  { full: 'Chiếc lá', keySyllable: 'lá', emoji: '🍃', category: 'Thiên nhiên', missingStart: { masked: 'Chiếc __á', answer: 'l', distractors: ['n', 'm', 'r'], rule: 'Lờ - a - la - sắc - lá!' }, typoDistractors: ['Chiếc ná', 'Triếc lá', 'Chiếc lạ'] },
-  { full: 'Ngọn núi', keySyllable: 'núi', emoji: '⛰️', category: 'Thiên nhiên', missingStart: { masked: 'Ngọn __úi', answer: 'n', distractors: ['l', 'm', 'nh'], rule: 'Nờ - ui - nui - sắc - núi!' }, typoDistractors: ['Ngọn lúi', 'Ngọn nủi', 'Nghọn núi'] },
-  { full: 'Dòng sông', keySyllable: 'sông', emoji: '🏞️', category: 'Thiên nhiên', missingStart: { masked: 'Dòng __ông', answer: 's', distractors: ['x', 'ch', 't'], rule: 'Dòng sông viết bằng chữ s!' }, typoDistractors: ['Dòng xông', 'Ròng sông', 'Dòng sống'] },
-  { full: 'Bãi biển', keySyllable: 'biển', emoji: '🏖️', category: 'Thiên nhiên', missingStart: { masked: 'Bãi __iển', answer: 'b', distractors: ['p', 'd', 'v'], rule: 'Bờ - iên - biên - hỏi - biển!' }, typoDistractors: ['Bải biển', 'Bãi biễn', 'Bãi piển'] },
-  { full: 'Bông tuyết', keySyllable: 'tuyết', emoji: '❄️', category: 'Thiên nhiên', missingStart: { masked: 'Bông __uyết', answer: 't', distractors: ['th', 'tr', 'ch'], rule: 'Tờ - uyêt - tuyêt - sắc - tuyết!' }, typoDistractors: ['Bông thuyết', 'Bông tiếc', 'Bông tuyệt'] },
-  { full: 'Tia nắng', keySyllable: 'nắng', emoji: '🌤️', category: 'Thiên nhiên', missingStart: { masked: 'Tia __ắng', answer: 'n', distractors: ['l', 'm', 'nh'], rule: 'Nờ - ăng - năng - sắc - nắng!' }, typoDistractors: ['Tia lắng', 'Tia nắn', 'Tia nặng'] },
-  { full: 'Làn gió', keySyllable: 'gió', emoji: '💨', category: 'Thiên nhiên', missingStart: { masked: 'Làn __ó', answer: 'gi', distractors: ['d', 'r', 'ch'], rule: 'Làn gió viết bằng gi!' }, typoDistractors: ['Làn dó', 'Làn ró', 'Nàn gió'] },
-  { full: 'Cây xanh', keySyllable: 'xanh', emoji: '🌳', category: 'Thiên nhiên', missingStart: { masked: 'Cây __anh', answer: 'x', distractors: ['s', 'ch', 'th'], rule: 'Màu xanh viết bằng chữ x!' }, typoDistractors: ['Cây sanh', 'Cây xảnh', 'Cây xăng'] },
-  { full: 'Hạt mưa', keySyllable: 'hạt', emoji: '💧', category: 'Thiên nhiên', missingStart: { masked: '__ạt mưa', answer: 'H', distractors: ['Kh', 'C', 'M'], rule: 'Hờ - at - hat - nặng - hạt!' }, typoDistractors: ['Hạc mưa', 'Hát mưa', 'Hạt nưa'] },
-  { full: 'Khu rừng', keySyllable: 'rừng', emoji: '🌲', category: 'Thiên nhiên', missingStart: { masked: 'Khu __ừng', answer: 'r', distractors: ['d', 'gi', 'l'], rule: 'Rờ - ưng - rưng - huyền - rừng!' }, typoDistractors: ['Khu dừng', 'Khu giừng', 'Khu rững'] },
-  { full: 'Bãi cỏ', keySyllable: 'cỏ', emoji: '🌱', category: 'Thiên nhiên', missingStart: { masked: 'Bãi __ỏ', answer: 'c', distractors: ['k', 'g', 't'], rule: 'Trước chữ o viết c!' }, typoDistractors: ['Bải cỏ', 'Bãi cõ', 'Bãi kỏ'] },
-  { full: 'Sóng biển', keySyllable: 'sóng', emoji: '🌊', category: 'Thiên nhiên', missingStart: { masked: '__óng biển', answer: 'S', distractors: ['X', 'Ch', 'T'], rule: 'Sóng biển viết bằng chữ s!' }, typoDistractors: ['Xóng biển', 'Sóng biễn', 'Sống biển'] },
-  { full: 'Ngọn lửa', keySyllable: 'lửa', emoji: '🔥', category: 'Thiên nhiên', missingStart: { masked: 'Ngọn __ửa', answer: 'l', distractors: ['n', 'r', 'm'], rule: 'Lờ - ưa - lưa - hỏi - lửa!' }, typoDistractors: ['Ngọn nửa', 'Ngọn lữa', 'Nghọn lửa'] },
-  { full: 'Cây tre', keySyllable: 'tre', emoji: '🎋', category: 'Thiên nhiên', missingStart: { masked: 'Cây __e', answer: 'tr', distractors: ['ch', 't', 'c'], rule: 'Cây tre Việt Nam viết bằng tr!' }, typoDistractors: ['Cây che', 'Cây te', 'Cây trê'] },
-  { full: 'Hoa đào', keySyllable: 'đào', emoji: '🌺', category: 'Thiên nhiên', missingStart: { masked: 'Hoa __ào', answer: 'đ', distractors: ['d', 't', 'b'], rule: 'Hoa đào nở ngày Tết viết bằng đ!' }, typoDistractors: ['Hoa dào', 'Hoa đảo', 'Hoa đàu'] },
-  { full: 'Hoa mai', keySyllable: 'mai', emoji: '🌼', category: 'Thiên nhiên', missingStart: { masked: 'Hoa __ai', answer: 'm', distractors: ['n', 'l', 'b'], rule: 'Mờ - ai - mai!' }, typoDistractors: ['Hoa nai', 'Hoa may', 'Hoa mãi'] },
-  { full: 'Viên đá', keySyllable: 'đá', emoji: '🪨', category: 'Thiên nhiên', missingStart: { masked: 'Viên __á', answer: 'đ', distractors: ['d', 't', 'b'], rule: 'Đờ - a - đa - sắc - đá!' }, typoDistractors: ['Viên dá', 'Viên đả', 'Duyên đá'] },
-  { full: 'Cành cây', keySyllable: 'cành', emoji: '🌿', category: 'Thiên nhiên', missingStart: { masked: '__ành cây', answer: 'C', distractors: ['K', 'G', 'T'], rule: 'Trước chữ a viết c!' }, typoDistractors: ['Kành cây', 'Cảnh cây', 'Cành cầy'] },
-  { full: 'Vườn hoa', keySyllable: 'vườn', emoji: '🌷', category: 'Thiên nhiên', missingStart: { masked: '__ườn hoa', answer: 'V', distractors: ['D', 'B', 'M'], rule: 'Vờ - ươn - vươn - huyền - vườn!' }, typoDistractors: ['Dườn hoa', 'Vường hoa', 'Vượn hoa'] },
-  { full: 'Hồ nước', keySyllable: 'nước', emoji: '💧', category: 'Thiên nhiên', missingStart: { masked: 'Hồ __ước', answer: 'n', distractors: ['l', 'm', 'nh'], rule: 'Nờ - ươc - nươc - sắc - nước!' }, typoDistractors: ['Hồ lước', 'Hồ nướt', 'Hổ nước'] },
-  { full: 'Tia chớp', keySyllable: 'chớp', emoji: '⚡', category: 'Thiên nhiên', missingStart: { masked: 'Tia __ớp', answer: 'ch', distractors: ['tr', 't', 'c'], rule: 'Chờ - ơp - chơp - sắc - chớp!' }, typoDistractors: ['Tia trớp', 'Tia chớc', 'Tia chợp'] },
-  { full: 'Giọt sương', keySyllable: 'sương', emoji: '💦', category: 'Thiên nhiên', missingStart: { masked: 'Giọt __ương', answer: 's', distractors: ['x', 'ch', 't'], rule: 'Giọt sương mai viết bằng chữ s!' }, typoDistractors: ['Giọt xương', 'Dọt sương', 'Rọt sương'] },
+  // Thiên nhiên (22)
+  { full: 'Bông hoa', keySyllable: 'hoa', emoji: '🌸', cat: 'Thiên nhiên', firstChar: { masked: 'Bông __oa', answer: 'h', distractors: ['b', 'm', 'c'] } },
+  { full: 'Ngôi sao', keySyllable: 'sao', emoji: '⭐', cat: 'Thiên nhiên', firstChar: { masked: 'Ngôi __ao', answer: 's', distractors: ['b', 'm', 'h'] } },
+  { full: 'Cầu vồng', keySyllable: 'vồng', emoji: '🌈', cat: 'Thiên nhiên', firstChar: { masked: 'Cầu __ồng', answer: 'v', distractors: ['m', 'c', 't'] } },
+  { full: 'Mặt trời', keySyllable: 'trời', emoji: '☀️', cat: 'Thiên nhiên' },
+  { full: 'Mặt trăng', keySyllable: 'trăng', emoji: '🌙', cat: 'Thiên nhiên' },
+  { full: 'Đám mây', keySyllable: 'mây', emoji: '☁️', cat: 'Thiên nhiên', firstChar: { masked: 'Đám __ây', answer: 'm', distractors: ['b', 'c', 'h'] } },
+  { full: 'Cơn mưa', keySyllable: 'mưa', emoji: '🌧️', cat: 'Thiên nhiên', firstChar: { masked: 'Cơn __ưa', answer: 'm', distractors: ['b', 'c', 't'] } },
+  { full: 'Hoa hồng', keySyllable: 'hồng', emoji: '🌹', cat: 'Thiên nhiên', firstChar: { masked: 'Hoa __ồng', answer: 'h', distractors: ['b', 'm', 't'] } },
+  { full: 'Hoa cúc', keySyllable: 'cúc', emoji: '🌼', cat: 'Thiên nhiên', firstChar: { masked: 'Hoa __úc', answer: 'c', distractors: ['b', 'm', 'h'] } },
+  { full: 'Chiếc lá', keySyllable: 'lá', emoji: '🍃', cat: 'Thiên nhiên', firstChar: { masked: 'Chiếc __á', answer: 'l', distractors: ['b', 'm', 't'] } },
+  { full: 'Ngọn núi', keySyllable: 'núi', emoji: '⛰️', cat: 'Thiên nhiên', firstChar: { masked: 'Ngọn __úi', answer: 'n', distractors: ['b', 'c', 'h'] } },
+  { full: 'Bông sen', keySyllable: 'sen', emoji: '🪷', cat: 'Thiên nhiên', firstChar: { masked: 'Bông __en', answer: 's', distractors: ['b', 'm', 't'] } },
+  { full: 'Bãi biển', keySyllable: 'biển', emoji: '🏖️', cat: 'Thiên nhiên', firstChar: { masked: 'Bãi __iển', answer: 'b', distractors: ['m', 'c', 'h'] } },
+  { full: 'Tia nắng', keySyllable: 'nắng', emoji: '🌤️', cat: 'Thiên nhiên', firstChar: { masked: 'Tia __ắng', answer: 'n', distractors: ['b', 'c', 't'] } },
+  { full: 'Cây xanh', keySyllable: 'cây', emoji: '🌳', cat: 'Thiên nhiên', firstChar: { masked: '__ây xanh', answer: 'C', distractors: ['B', 'M', 'H'] } },
+  { full: 'Bãi cỏ', keySyllable: 'cỏ', emoji: '🌱', cat: 'Thiên nhiên', firstChar: { masked: 'Bãi __ỏ', answer: 'c', distractors: ['b', 'm', 't'] } },
+  { full: 'Ngọn lửa', keySyllable: 'lửa', emoji: '🔥', cat: 'Thiên nhiên', firstChar: { masked: 'Ngọn __ửa', answer: 'l', distractors: ['b', 'c', 'h'] } },
+  { full: 'Hoa mai', keySyllable: 'mai', emoji: '🌼', cat: 'Thiên nhiên', firstChar: { masked: 'Hoa __ai', answer: 'm', distractors: ['b', 'c', 't'] } },
+  { full: 'Viên đá', keySyllable: 'đá', emoji: '🪨', cat: 'Thiên nhiên', firstChar: { masked: 'Viên __á', answer: 'đ', distractors: ['b', 'm', 'c'] } },
+  { full: 'Khu rừng', keySyllable: 'rừng', emoji: '🌲', cat: 'Thiên nhiên', firstChar: { masked: 'Khu __ừng', answer: 'r', distractors: ['b', 'm', 'c'] } },
+  { full: 'Dòng sông', keySyllable: 'sông', emoji: '🏞️', cat: 'Thiên nhiên', firstChar: { masked: 'Dòng __ông', answer: 's', distractors: ['b', 'm', 't'] } },
+  { full: 'Bông tuyết', keySyllable: 'tuyết', emoji: '❄️', cat: 'Thiên nhiên', firstChar: { masked: 'Bông __uyết', answer: 't', distractors: ['b', 'm', 'c'] } },
 
-  // Đồ vật (32)
-  { full: 'Vương miện', keySyllable: 'miện', emoji: '👑', category: 'Đồ vật', missingStart: { masked: 'Vương __iện', answer: 'm', distractors: ['n', 'l', 'b'], rule: 'Mờ - iên - miên - nặng - miện!' }, typoDistractors: ['Vương niện', 'Vương miệt', 'Dương miện'] },
-  { full: 'Cái ghế', keySyllable: 'ghế', emoji: '🪑', category: 'Đồ vật', missingStart: { masked: 'Cái __ế', answer: 'gh', distractors: ['g', 'c', 'k'], rule: 'Trước chữ ê viết gh (gờ kép)!' }, typoDistractors: ['Cái gế', 'Cái ghể', 'Cái kế'] },
-  { full: 'Chiếc váy', keySyllable: 'váy', emoji: '👗', category: 'Đồ vật', missingStart: { masked: 'Chiếc __áy', answer: 'v', distractors: ['d', 'b', 'm'], rule: 'Vờ - ay - vay - sắc - váy!' }, typoDistractors: ['Chiếc dáy', 'Chiếc vái', 'Triếc váy'] },
-  { full: 'Quyển sách', keySyllable: 'sách', emoji: '📖', category: 'Đồ vật', missingStart: { masked: 'Quyển __ách', answer: 's', distractors: ['x', 'ch', 't'], rule: 'Quyển sách viết bằng chữ s!' }, typoDistractors: ['Quyển xách', 'Quyễn sách', 'Cuyển sách'] },
-  { full: 'Cái bút', keySyllable: 'bút', emoji: '✏️', category: 'Đồ vật', missingStart: { masked: 'Cái __út', answer: 'b', distractors: ['p', 'd', 'v'], rule: 'Bờ - ut - but - sắc - bút!' }, typoDistractors: ['Cái búc', 'Cái pút', 'Cái bụt'] },
-  { full: 'Cặp sách', keySyllable: 'cặp', emoji: '🎒', category: 'Đồ vật', missingStart: { masked: '__ặp sách', answer: 'C', distractors: ['K', 'G', 'Q'], rule: 'Trước chữ ă viết c!' }, typoDistractors: ['Kặp sách', 'Cặp xách', 'Cập sách'] },
-  { full: 'Chiếc ô', keySyllable: 'ô', emoji: '☂️', category: 'Đồ vật', typoDistractors: ['Triếc ô', 'Chiếc ổ', 'Chiếc ồ'] },
-  { full: 'Bóng bay', keySyllable: 'bay', emoji: '🎈', category: 'Đồ vật', missingStart: { masked: 'Bóng __ay', answer: 'b', distractors: ['p', 'v', 'd'], rule: 'Bờ - ay - bay!' }, typoDistractors: ['Bóng bai', 'Bổng bay', 'Póng bay'] },
-  { full: 'Gấu bông', keySyllable: 'bông', emoji: '🧸', category: 'Đồ vật', missingStart: { masked: 'Gấu __ông', answer: 'b', distractors: ['p', 'm', 'v'], rule: 'Bờ - ông - bông!' }, typoDistractors: ['Gáu bông', 'Gấu bòng', 'Ghấu bông'] },
-  { full: 'Hộp quà', keySyllable: 'quà', emoji: '🎁', category: 'Đồ vật', missingStart: { masked: 'Hộp __à', answer: 'qu', distractors: ['c', 'k', 'g'], rule: 'Quờ - a - qua - huyền - quà!' }, typoDistractors: ['Hộp kà', 'Hộp quả', 'Hộc quà'] },
-  { full: 'Chiếc mũ', keySyllable: 'mũ', emoji: '👒', category: 'Đồ vật', missingStart: { masked: 'Chiếc __ũ', answer: 'm', distractors: ['n', 'l', 'b'], rule: 'Mờ - u - mu - ngã - mũ!' }, typoDistractors: ['Chiếc mủ', 'Chiếc nũ', 'Triếc mũ'] },
-  { full: 'Đôi giày', keySyllable: 'giày', emoji: '👟', category: 'Đồ vật', missingStart: { masked: 'Đôi __ày', answer: 'gi', distractors: ['d', 'r', 'ch'], rule: 'Đôi giày viết bằng gi!' }, typoDistractors: ['Đôi dày', 'Đôi giầy', 'Đôi rày'] },
-  { full: 'Đồng hồ', keySyllable: 'hồ', emoji: '⏰', category: 'Đồ vật', missingStart: { masked: 'Đồng __ồ', answer: 'h', distractors: ['kh', 'c', 'm'], rule: 'Hờ - ô - hô - huyền - hồ!' }, typoDistractors: ['Đòng hồ', 'Đồng hổ', 'Dồng hồ'] },
-  { full: 'Xe đạp', keySyllable: 'đạp', emoji: '🚲', category: 'Đồ vật', missingStart: { masked: '__e đạp', answer: 'X', distractors: ['S', 'Ch', 'T'], rule: 'Xe đạp viết bằng chữ x!' }, typoDistractors: ['Se đạp', 'Xe dạp', 'Xe đạc'] },
-  { full: 'Ô tô', keySyllable: 'tô', emoji: '🚗', category: 'Đồ vật', missingStart: { masked: 'Ô __ô', answer: 't', distractors: ['th', 'tr', 'c'], rule: 'Tờ - ô - tô!' }, typoDistractors: ['Ô thô', 'Ô tổ', 'Ổ tô'] },
-  { full: 'Máy bay', keySyllable: 'máy', emoji: '✈️', category: 'Đồ vật', missingStart: { masked: '__áy bay', answer: 'M', distractors: ['N', 'L', 'B'], rule: 'Mờ - ay - may - sắc - máy!' }, typoDistractors: ['Mái bay', 'Máy bai', 'Náy bay'] },
-  { full: 'Tàu thủy', keySyllable: 'thủy', emoji: '🚢', category: 'Đồ vật', missingStart: { masked: 'Tàu __ủy', answer: 'th', distractors: ['t', 'tr', 'ch'], rule: 'Thờ - uy - thuy - hỏi - thủy!' }, typoDistractors: ['Tàu thũy', 'Tào thủy', 'Tàu tủi'] },
-  { full: 'Cái kéo', keySyllable: 'kéo', emoji: '✂️', category: 'Đồ vật', missingStart: { masked: 'Cái __éo', answer: 'k', distractors: ['c', 'q', 'g'], rule: 'Trước chữ e viết k!' }, typoDistractors: ['Cái céo', 'Cái kếu', 'Cái kẻo'] },
-  { full: 'Thước kẻ', keySyllable: 'kẻ', emoji: '📏', category: 'Đồ vật', missingStart: { masked: 'Thước __ẻ', answer: 'k', distractors: ['c', 'q', 'g'], rule: 'Trước chữ e viết k!' }, typoDistractors: ['Thước cẻ', 'Thước kẽ', 'Thướt kẻ'] },
-  { full: 'Cái nơ', keySyllable: 'nơ', emoji: '🎀', category: 'Đồ vật', missingStart: { masked: 'Cái __ơ', answer: 'n', distractors: ['l', 'm', 'nh'], rule: 'Nờ - ơ - nơ!' }, typoDistractors: ['Cái lơ', 'Cái nở', 'Cái nợ'] },
-  { full: 'Đèn lồng', keySyllable: 'lồng', emoji: '🏮', category: 'Đồ vật', missingStart: { masked: 'Đèn __ồng', answer: 'l', distractors: ['n', 'm', 'r'], rule: 'Lờ - ông - lông - huyền - lồng!' }, typoDistractors: ['Đèn nồng', 'Đèn lòng', 'Dèn lồng'] },
-  { full: 'Cái giường', keySyllable: 'giường', emoji: '🛏️', category: 'Đồ vật', missingStart: { masked: 'Cái __ường', answer: 'gi', distractors: ['d', 'r', 'ch'], rule: 'Cái giường viết bằng gi!' }, typoDistractors: ['Cái dương', 'Cái dường', 'Cái rường'] },
-  { full: 'Bàn chải', keySyllable: 'chải', emoji: '🪥', category: 'Đồ vật', missingStart: { masked: 'Bàn __ải', answer: 'ch', distractors: ['tr', 't', 'c'], rule: 'Chờ - ai - chai - hỏi - chải!' }, typoDistractors: ['Bàn trải', 'Bàn chãi', 'Bàng chải'] },
-  { full: 'Chiếc cốc', keySyllable: 'cốc', emoji: '🥛', category: 'Đồ vật', missingStart: { masked: 'Chiếc __ốc', answer: 'c', distractors: ['k', 'q', 'g'], rule: 'Trước chữ ô viết c!' }, typoDistractors: ['Chiếc kốc', 'Chiếc cốt', 'Triếc cốc'] },
-  { full: 'Cái thìa', keySyllable: 'thìa', emoji: '🥄', category: 'Đồ vật', missingStart: { masked: 'Cái __ìa', answer: 'th', distractors: ['t', 'tr', 'ch'], rule: 'Thờ - ia - thia - huyền - thìa!' }, typoDistractors: ['Cái tìa', 'Cái thỉa', 'Cái thìa '] },
-  { full: 'Cái gương', keySyllable: 'gương', emoji: '🪞', category: 'Đồ vật', missingStart: { masked: 'Cái __ương', answer: 'g', distractors: ['gh', 'c', 'ng'], rule: 'Trước chữ ư viết g đơn!' }, typoDistractors: ['Cái ghương', 'Cái gươm', 'Cái cươn'] },
-  { full: 'Cái quạt', keySyllable: 'quạt', emoji: '🪭', category: 'Đồ vật', missingStart: { masked: 'Cái __ạt', answer: 'qu', distractors: ['c', 'k', 'g'], rule: 'Quờ - at - quat - nặng - quạt!' }, typoDistractors: ['Cái cạt', 'Cái quạc', 'Cái quát'] },
-  { full: 'Lâu đài', keySyllable: 'đài', emoji: '🏰', category: 'Đồ vật', missingStart: { masked: 'Lâu __ài', answer: 'đ', distractors: ['d', 't', 'b'], rule: 'Đờ - ai - đai - huyền - đài!' }, typoDistractors: ['Lâu dài', 'Nâu đài', 'Lâu đày'] },
-  { full: 'Đũa phép', keySyllable: 'phép', emoji: '🪄', category: 'Đồ vật', missingStart: { masked: 'Đũa __ép', answer: 'ph', distractors: ['p', 'f', 'v'], rule: 'Phờ - ep - phep - sắc - phép!' }, typoDistractors: ['Đủa phép', 'Đũa pép', 'Dũa phép'] },
-  { full: 'Chiếc nhẫn', keySyllable: 'nhẫn', emoji: '💍', category: 'Đồ vật', missingStart: { masked: 'Chiếc __ẫn', answer: 'nh', distractors: ['n', 'ng', 'm'], rule: 'Nhờ - ân - nhân - ngã - nhẫn!' }, typoDistractors: ['Chiếc nhẩn', 'Chiếc nẫn', 'Triếc nhẫn'] },
-  { full: 'Ngôi nhà', keySyllable: 'nhà', emoji: '🏠', category: 'Đồ vật', missingStart: { masked: 'Ngôi __à', answer: 'nh', distractors: ['n', 'ng', 'm'], rule: 'Nhờ - a - nha - huyền - nhà!' }, typoDistractors: ['Ngôi nà', 'Ngôi ngà', 'Nghôi nhà'] },
-  { full: 'Cái trống', keySyllable: 'trống', emoji: '🥁', category: 'Đồ vật', missingStart: { masked: 'Cái __ống', answer: 'tr', distractors: ['ch', 't', 'c'], rule: 'Cái trống trường viết bằng tr!' }, typoDistractors: ['Cái chống', 'Cái tốn', 'Cái trồng'] },
+  // Đồ vật (24)
+  { full: 'Chiếc váy', keySyllable: 'váy', emoji: '👗', cat: 'Đồ vật', firstChar: { masked: 'Chiếc __áy', answer: 'v', distractors: ['b', 'm', 'c'] } },
+  { full: 'Cái bút', keySyllable: 'bút', emoji: '✏️', cat: 'Đồ vật', firstChar: { masked: 'Cái __út', answer: 'b', distractors: ['m', 'c', 'h'] } },
+  { full: 'Cái ô', keySyllable: 'ô', emoji: '☂️', cat: 'Đồ vật', firstChar: { masked: 'Cái __', answer: 'ô', distractors: ['a', 'u', 'i'] } },
+  { full: 'Bóng bay', keySyllable: 'bay', emoji: '🎈', cat: 'Đồ vật', firstChar: { masked: 'Bóng __ay', answer: 'b', distractors: ['m', 'c', 't'] } },
+  { full: 'Gấu bông', keySyllable: 'bông', emoji: '🧸', cat: 'Đồ vật', firstChar: { masked: 'Gấu __ông', answer: 'b', distractors: ['m', 'c', 'h'] } },
+  { full: 'Chiếc mũ', keySyllable: 'mũ', emoji: '👒', cat: 'Đồ vật', firstChar: { masked: 'Chiếc __ũ', answer: 'm', distractors: ['b', 'c', 't'] } },
+  { full: 'Xe đạp', keySyllable: 'xe', emoji: '🚲', cat: 'Đồ vật', firstChar: { masked: '__e đạp', answer: 'X', distractors: ['B', 'M', 'H'] } },
+  { full: 'Ô tô', keySyllable: 'tô', emoji: '🚗', cat: 'Đồ vật', firstChar: { masked: 'Ô __ô', answer: 't', distractors: ['b', 'm', 'h'] } },
+  { full: 'Máy bay', keySyllable: 'máy', emoji: '✈️', cat: 'Đồ vật', firstChar: { masked: '__áy bay', answer: 'M', distractors: ['B', 'C', 'H'] } },
+  { full: 'Cái nơ', keySyllable: 'nơ', emoji: '🎀', cat: 'Đồ vật', firstChar: { masked: 'Cái __ơ', answer: 'n', distractors: ['b', 'c', 't'] } },
+  { full: 'Cái cốc', keySyllable: 'cốc', emoji: '🥛', cat: 'Đồ vật', firstChar: { masked: 'Cái __ốc', answer: 'c', distractors: ['b', 'm', 'h'] } },
+  { full: 'Cái kéo', keySyllable: 'kéo', emoji: '✂️', cat: 'Đồ vật', firstChar: { masked: 'Cái __éo', answer: 'k', distractors: ['b', 'm', 't'] } },
+  { full: 'Đồng hồ', keySyllable: 'hồ', emoji: '⏰', cat: 'Đồ vật', firstChar: { masked: 'Đồng __ồ', answer: 'h', distractors: ['b', 'm', 'c'] } },
+  { full: 'Đèn lồng', keySyllable: 'lồng', emoji: '🏮', cat: 'Đồ vật', firstChar: { masked: 'Đèn __ồng', answer: 'l', distractors: ['b', 'm', 'c'] } },
+  { full: 'Lâu đài', keySyllable: 'đài', emoji: '🏰', cat: 'Đồ vật', firstChar: { masked: 'Lâu __ài', answer: 'đ', distractors: ['b', 'm', 'c'] } },
+  { full: 'Hộp quà', keySyllable: 'quà', emoji: '🎁', cat: 'Đồ vật' },
+  { full: 'Ngôi nhà', keySyllable: 'nhà', emoji: '🏠', cat: 'Đồ vật' },
+  { full: 'Cái ghế', keySyllable: 'ghế', emoji: '🪑', cat: 'Đồ vật' },
+  { full: 'Quyển sách', keySyllable: 'sách', emoji: '📖', cat: 'Đồ vật', firstChar: { masked: 'Quyển __ách', answer: 's', distractors: ['b', 'm', 'h'] } },
+  { full: 'Cặp sách', keySyllable: 'cặp', emoji: '🎒', cat: 'Đồ vật', firstChar: { masked: '__ặp sách', answer: 'C', distractors: ['B', 'M', 'H'] } },
+  { full: 'Vương miện', keySyllable: 'miện', emoji: '👑', cat: 'Đồ vật', firstChar: { masked: 'Vương __iện', answer: 'm', distractors: ['b', 'c', 't'] } },
+  { full: 'Đôi giày', keySyllable: 'giày', emoji: '👟', cat: 'Đồ vật' },
+  { full: 'Cái bát', keySyllable: 'bát', emoji: '🥣', cat: 'Đồ vật', firstChar: { masked: 'Cái __át', answer: 'b', distractors: ['m', 'c', 'h'] } },
+  { full: 'Cái bàn', keySyllable: 'bàn', emoji: '🪵', cat: 'Đồ vật', firstChar: { masked: 'Cái __àn', answer: 'b', distractors: ['m', 'c', 't'] } },
 ];
 
-// Curated Trạng Nguyên Tiếng Việt Lớp 1 Riddles, Sentences & Reading Comprehension (50 questions)
-const TRANG_NGUYEN_GIRL_EXTRA: Omit<QuizQuestion, 'id' | 'subject'>[] = [
-  { prompt: 'Đọc câu: "Bé Lan cho mèo uống sữa." Hỏi bé Lan cho ai uống sữa?', speechText: 'Bé Lan cho mèo uống sữa. Hỏi bé Lan cho ai uống sữa?', visualEmojis: ['👧', '🐱', '🥛'], options: ['Cho mèo', 'Cho cá', 'Cho chim', 'Cho gấu'], correctIndex: 0, hint: 'Đọc thật kỹ câu chuyện nhé!', explanation: 'Bé Lan cho mèo uống sữa.' },
-  { prompt: 'Đọc câu: "Bố đưa bé Mai đi công viên chơi cầu trượt." Bé Mai đi đâu?', speechText: 'Bố đưa bé Mai đi công viên chơi cầu trượt. Hỏi bé Mai đi đâu?', visualEmojis: ['🎡'], options: ['Đi công viên', 'Đi chợ', 'Đi biển', 'Đi bệnh viện'], correctIndex: 0, hint: 'Tìm nơi có cầu trượt trong câu!', explanation: 'Bố đưa bé Mai đi công viên.' },
-  { prompt: 'Đọc câu: "Chú gà trống gáy vang gọi ông Mặt Trời dậy." Con gì gáy vang?', speechText: 'Chú gà trống gáy vang gọi ông Mặt Trời dậy. Hỏi con gì gáy vang?', visualEmojis: ['🐓'], options: ['Chú gà trống', 'Chú vịt con', 'Chú mèo mướp', 'Chú cún con'], correctIndex: 0, hint: 'Bạn nào gáy ò ó o mỗi sáng sớm?', explanation: 'Chú gà trống gáy vang!' },
-  { prompt: 'Điền từ đúng vào câu: "Bé đi học ở ___" 🏫', speechText: 'Bé đi học ở đâu nhỉ?', visualEmojis: ['🏫'], options: ['trường học', 'nhà bếp', 'bãi biển', 'vườn rau'], correctIndex: 0, hint: 'Nơi có cô giáo và các bạn nhỏ!', explanation: 'Bé đi học ở trường học.' },
-  { prompt: 'Điền từ đúng vào câu: "Cô giáo đang viết phấn lên ___"', speechText: 'Cô giáo đang viết phấn lên cái gì?', options: ['bảng đen', 'chiếc gối', 'cái bát', 'đôi dép'], correctIndex: 0, hint: 'Đồ vật to treo ở đầu lớp học!', explanation: 'Cô giáo viết phấn lên bảng đen.' },
-  { prompt: 'Điền từ đúng vào câu: "Mẹ nấu cơm ngon trong ___"', speechText: 'Mẹ nấu cơm ngon trong phòng nào?', options: ['nhà bếp', 'phòng tắm', 'sân bóng', 'thư viện'], correctIndex: 0, hint: 'Nơi có bếp nấu và nồi cơm điện!', explanation: 'Mẹ nấu cơm ngon trong nhà bếp.' },
-  { prompt: 'Câu đố Trạng Nguyên: "Con gì kêu meo meo, thích bắt chuột?"', speechText: 'Con gì kêu meo meo và rất thích bắt chuột?', options: ['Con mèo 🐱', 'Con vịt 🦆', 'Con bò 🐮', 'Con voi 🐘'], correctIndex: 0, hint: 'Bạn nuôi trong nhà có ria mép dài!', explanation: 'Đó là Con mèo 🐱!' },
-  { prompt: 'Câu đố Trạng Nguyên: "Con gì kêu gâu gâu, giỏi trông giữ nhà?"', speechText: 'Con gì kêu gâu gâu, rất giỏi trông giữ nhà?', options: ['Con chó 🐶', 'Con mèo 🐱', 'Con thỏ 🐰', 'Con gà 🐔'], correctIndex: 0, hint: 'Người bạn trung thành của gia đình!', explanation: 'Đó là Con chó 🐶!' },
-  { prompt: 'Câu đố Trạng Nguyên: "Con gì kêu cạp cạp, hay bơi lội dưới ao?"', speechText: 'Con gì kêu cạp cạp, hay bơi lội dưới ao?', options: ['Con vịt 🦆', 'Con lợn 🐷', 'Con khỉ 🐒', 'Con hổ 🐯'], correctIndex: 0, hint: 'Bạn có mỏ dẹt và chân có màng bơi!', explanation: 'Đó là Con vịt 🦆!' },
-  { prompt: 'Câu đố Trạng Nguyên: "Quả gì vỏ xanh, ruột đỏ, hạt đen, ăn rất mát?"', speechText: 'Quả gì vỏ xanh, ruột đỏ, hạt đen, ăn rất mát mùa hè?', options: ['Quả dưa hấu 🍉', 'Quả chuối 🍌', 'Quả cam 🍊', 'Quả nho 🍇'], correctIndex: 0, hint: 'Quả to tròn thường ăn vào mùa hè nóng!', explanation: 'Đó là Quả dưa hấu 🍉!' },
-  { prompt: 'Câu đố Trạng Nguyên: "Con gì hai tai rất dài, thích ăn củ cà rốt?"', speechText: 'Con gì hai tai rất dài và rất thích ăn củ cà rốt?', options: ['Con thỏ 🐰', 'Con cua 🦀', 'Con cá 🐟', 'Con ong 🐝'], correctIndex: 0, hint: 'Bạn có bộ lông trắng muốt nhảy lò cò!', explanation: 'Đó là bạn Thỏ trắng 🐰!' },
-  { prompt: 'Câu đố Trạng Nguyên: "Cái gì tích tắc suốt ngày, giúp bé biết mấy giờ đi học?"', speechText: 'Cái gì tích tắc suốt ngày, giúp bé biết mấy giờ đi học?', options: ['Đồng hồ ⏰', 'Cái lược 🪮', 'Cái bát 🥣', 'Chiếc ô ☂️'], correctIndex: 0, hint: 'Có kim ngắn và kim dài quay tròn!', explanation: 'Đó là chiếc Đồng hồ ⏰!' },
-  { prompt: 'Tìm từ CHỈ NGƯỜI trong các từ sau:', speechText: 'Tìm từ chỉ người trong 4 đáp án dưới đây nhé!', options: ['Cô giáo 👩‍🏫', 'Bông hoa 🌸', 'Con mèo 🐱', 'Cái bàn 🪑'], correctIndex: 0, hint: 'Ai là người dạy bé tập đọc, tập viết?', explanation: 'Cô giáo là từ chỉ người!' },
-  { prompt: 'Tìm từ CHỈ NGƯỜI trong các từ sau:', speechText: 'Trong các từ sau, từ nào chỉ người?', options: ['Bác sĩ 👩‍⚕️', 'Quả táo 🍎', 'Xe đạp 🚲', 'Đám mây ☁️'], correctIndex: 0, hint: 'Người khám bệnh cho mọi người!', explanation: 'Bác sĩ là từ chỉ người!' },
-  { prompt: 'Tìm từ CHỈ HOẠT ĐỘNG của bé:', speechText: 'Tìm từ chỉ hoạt động của bé nhé!', options: ['Tập vẽ 🎨', 'Cái ghế 🪑', 'Quả cam 🍊', 'Con gà 🐔'], correctIndex: 0, hint: 'Việc làm mà bé tự tay thực hiện được!', explanation: '"Tập vẽ" là từ chỉ hoạt động!' },
-  { prompt: 'Tìm từ CHỈ HOẠT ĐỘNG của bé:', speechText: 'Từ nào sau đây chỉ hoạt động?', options: ['Đọc sách 📖', 'Bông hoa 🌸', 'Ngôi sao ⭐', 'Chiếc mũ 👒'], correctIndex: 0, hint: 'Hành động mở sách ra đọc từng chữ!', explanation: '"Đọc sách" là từ chỉ hoạt động!' },
-  { prompt: 'Tìm từ CHỈ MÀU SẮC trong các từ sau:', speechText: 'Từ nào sau đây chỉ màu sắc?', options: ['Đỏ thắm', 'Chạy nhảy', 'Bánh kem', 'Mèo con'], correctIndex: 0, hint: 'Màu của hoa hồng và quả dâu tây!', explanation: '"Đỏ thắm" là từ chỉ màu sắc!' },
-  { prompt: 'Tìm từ CHỈ MÀU SẮC trong các từ sau:', speechText: 'Từ nào dưới đây chỉ màu sắc?', options: ['Vàng tươi', 'Bông lúa', 'Cái bút', 'Bơi lội'], correctIndex: 0, hint: 'Màu của hoa mai và ánh nắng!', explanation: '"Vàng tươi" là từ chỉ màu sắc!' },
-  { prompt: 'Hoàn thành câu thơ quen thuộc: "Công cha như núi Thái Sơn, Nghĩa mẹ như nước trong nguồn ___ ra."', speechText: 'Công cha như núi Thái Sơn, Nghĩa mẹ như nước trong nguồn gì ra?', options: ['chảy', 'bay', 'nhảy', 'chạy'], correctIndex: 0, hint: 'Nước trong dòng suối luôn ... ra biển!', explanation: 'Nghĩa mẹ như nước trong nguồn chảy ra.' },
-  { prompt: 'Hoàn thành câu đồng dao: "Rồng rắn lên ___"', speechText: 'Hoàn thành tên trò chơi dân gian: Rồng rắn lên gì?', options: ['mây', 'cây', 'nhà', 'bàn'], correctIndex: 0, hint: 'Đám ... trắng bay trên bầu trời!', explanation: 'Trò chơi dân gian "Rồng rắn lên mây"!' },
-  { prompt: 'Hoàn thành câu đồng dao: "Dung dăng dung ___ dắt trẻ đi chơi"', speechText: 'Dung dăng dung gì dắt trẻ đi chơi?', options: ['dẻ', 'vẻ', 'kẻ', 'bẻ'], correctIndex: 0, hint: 'Bài hát đồng dao nổi tiếng ở trường mầm non!', explanation: '"Dung dăng dung dẻ, dắt trẻ đi chơi"!' },
-  { prompt: 'Hoàn thành bài hát: "Cháu yêu bà lắm, tóc bà ___"', speechText: 'Cháu yêu bà lắm, tóc bà màu gì nhỉ?', options: ['trắng', 'xanh', 'đỏ', 'vàng'], correctIndex: 0, hint: 'Tóc bà trắng như mây đấy con!', explanation: '"Cháu yêu bà lắm, tóc bà trắng màu trắng như mây!"' },
-  { prompt: 'Từ nào TRÁI NGHĨA với từ "cao"?', speechText: 'Từ nào trái nghĩa với từ cao?', options: ['Thấp', 'Dài', 'Lớn', 'Đẹp'], correctIndex: 0, hint: 'Cây cao và cây ...!', explanation: 'Trái nghĩa với "cao" là "thấp"!' },
-  { prompt: 'Từ nào TRÁI NGHĨA với từ "nóng"?', speechText: 'Từ nào trái nghĩa với từ nóng?', options: ['Lạnh', 'Ấm', 'Sáng', 'Nhanh'], correctIndex: 0, hint: 'Mùa hè trời nóng, mùa đông trời ...!', explanation: 'Trái nghĩa với "nóng" là "lạnh"!' },
-  { prompt: 'Từ nào TRÁI NGHĨA với từ "to"?', speechText: 'Từ nào trái nghĩa với từ to?', options: ['Nhỏ', 'Rộng', 'Cao', 'Nặng'], correctIndex: 0, hint: 'Con voi to, con kiến ...!', explanation: 'Trái nghĩa với "to" là "nhỏ"!' },
-  { prompt: 'Từ nào TRÁI NGHĨA với từ "nhanh"?', speechText: 'Từ nào trái nghĩa với từ nhanh?', options: ['Chậm', 'Mạnh', 'Vui', 'Gần'], correctIndex: 0, hint: 'Thỏ chạy nhanh, rùa bò ...!', explanation: 'Trái nghĩa với "nhanh" là "chậm"!' },
-  { prompt: 'Từ nào TRÁI NGHĨA với từ "sạch sẽ"?', speechText: 'Từ nào trái nghĩa với từ sạch sẽ?', options: ['Bẩn thỉu', 'Thơm tho', 'Gọn gàng', 'Xinh đẹp'], correctIndex: 0, hint: 'Tay rửa xà phòng thì sạch sẽ, nghịch bùn đất thì ...!', explanation: 'Trái nghĩa với "sạch sẽ" là "bẩn thỉu"!' },
-  { prompt: 'Từ nào TRÁI NGHĨA với từ "vui vẻ"?', speechText: 'Từ nào trái nghĩa với từ vui vẻ?', options: ['Buồn bã', 'Hạnh phúc', 'Ngoan ngoãn', 'Xinh xắn'], correctIndex: 0, hint: 'Khi cười là vui vẻ, khi khóc là ...!', explanation: 'Trái nghĩa với "vui vẻ" là "buồn bã"!' },
-  { prompt: 'Từ nào TRÁI NGHĨA với từ "sáng"?', speechText: 'Từ nào trái nghĩa với từ sáng?', options: ['Tối', 'Trắng', 'Ấm', 'Cao'], correctIndex: 0, hint: 'Ban ngày trời sáng, ban đêm trời ...!', explanation: 'Trái nghĩa với "sáng" là "tối"!' },
-  { prompt: 'Từ nào TRÁI NGHĨA với từ "dài"?', speechText: 'Từ nào trái nghĩa với từ dài?', options: ['Ngắn', 'Rộng', 'Dày', 'Xa'], correctIndex: 0, hint: 'Thước dài và bút chì ...!', explanation: 'Trái nghĩa với "dài" là "ngắn"!' },
-  { prompt: 'Chọn tiếng có vần "oa":', speechText: 'Chọn tiếng có chứa vần oa nhé!', options: ['Hoa 🌸', 'Hồ 🏞️', 'Hổ 🐯', 'Hạt 💧'], correctIndex: 0, hint: 'Hờ - oa - hoa!', explanation: 'Tiếng "Hoa" chứa vần "oa"!' },
-  { prompt: 'Chọn tiếng có vần "ươm":', speechText: 'Chọn tiếng có chứa vần ươm nhé!', options: ['Bướm 🦋', 'Bóng 🎈', 'Bánh 🎂', 'Bút ✏️'], correctIndex: 0, hint: 'Bờ - ươm - bươm - sắc - bướm!', explanation: 'Tiếng "Bướm" chứa vần "ươm"!' },
-  { prompt: 'Chọn tiếng có vần "ông":', speechText: 'Chọn tiếng có chứa vần ông nhé!', options: ['Bông 🌸', 'Bàn 🪑', 'Bát 🍚', 'Bơ 🥑'], correctIndex: 0, hint: 'Bờ - ông - bông!', explanation: 'Tiếng "Bông" chứa vần "ông"!' },
-  { prompt: 'Chọn tiếng có vần "ao":', speechText: 'Chọn tiếng có chứa vần ao nhé!', options: ['Sao ⭐', 'Sen 🪷', 'Sữa 🥛', 'Sóc 🐿️'], correctIndex: 0, hint: 'Sờ - ao - sao!', explanation: 'Tiếng "Sao" chứa vần "ao"!' },
-  { prompt: 'Chọn tiếng có vần "âu":', speechText: 'Chọn tiếng có chứa vần âu nhé!', options: ['Gấu 🐻', 'Gà 🐔', 'Ghế 🪑', 'Gương 🪞'], correctIndex: 0, hint: 'Gờ - âu - gâu - sắc - gấu!', explanation: 'Tiếng "Gấu" chứa vần "âu"!' },
-  { prompt: 'Chọn tiếng có vần "uôi":', speechText: 'Chọn tiếng có chứa vần uôi nhé!', options: ['Chuối 🍌', 'Chó 🐶', 'Chim 🐦', 'Chanh 🍋'], correctIndex: 0, hint: 'Chờ - uôi - chuôi - sắc - chuối!', explanation: 'Tiếng "Chuối" chứa vần "uôi"!' },
-  { prompt: 'Chọn tiếng có vần "ay":', speechText: 'Chọn tiếng có chứa vần ay nhé!', options: ['Bay 🎈', 'Bò 🐮', 'Bánh 🎂', 'Bút ✏️'], correctIndex: 0, hint: 'Bờ - ay - bay!', explanation: 'Tiếng "Bay" chứa vần "ay"!' },
-  { prompt: 'Chọn tiếng có vần "im":', speechText: 'Chọn tiếng có chứa vần im nhé!', options: ['Chim 🐦', 'Chanh 🍋', 'Chua 🍅', 'Cháu 👧'], correctIndex: 0, hint: 'Chờ - im - chim!', explanation: 'Tiếng "Chim" chứa vần "im"!' },
-  { prompt: 'Đọc câu: "Con mèo nằm phơi nắng trên thềm nhà." Con mèo đang làm gì?', speechText: 'Con mèo nằm phơi nắng trên thềm nhà. Hỏi con mèo đang làm gì?', visualEmojis: ['🐱', '☀️'], options: ['Nằm phơi nắng', 'Đi bắt cá', 'Leo cây cau', 'Đi học'], correctIndex: 0, hint: 'Đọc kỹ phần hành động của chú mèo nhé!', explanation: 'Con mèo đang nằm phơi nắng trên thềm nhà!' },
-  { prompt: 'Đọc câu: "Em bé rất thích ăn kem dâu và bánh ngọt." Em bé thích ăn gì?', speechText: 'Em bé rất thích ăn kem dâu và bánh ngọt. Hỏi em bé thích ăn gì?', visualEmojis: ['🍦', '🧁'], options: ['Kem dâu và bánh ngọt', 'Củ hành và ớt cay', 'Lá cây', 'Cơm cháy'], correctIndex: 0, hint: 'Hai món ngọt mát trong câu!', explanation: 'Em bé thích ăn kem dâu và bánh ngọt!' },
+// Gentle single-consonant + single-vowel syllable blending (Ghép vần đơn Tiền Tiểu Học!)
+const SIMPLE_BLENDS: Array<{
+  parts: string;
+  result: string;
+  fakes: [string, string, string];
+  emoji: string;
+}> = [
+  { parts: 'b + a', result: 'ba', fakes: ['ca', 'ma', 'la'], emoji: '👨' },
+  { parts: 'b + à', result: 'bà', fakes: ['cà', 'mà', 'là'], emoji: '👵' },
+  { parts: 'c + á', result: 'cá', fakes: ['bá', 'lá', 'má'], emoji: '🐟' },
+  { parts: 'g + à', result: 'gà', fakes: ['cà', 'bà', 'là'], emoji: '🐔' },
+  { parts: 'l + á', result: 'lá', fakes: ['cá', 'bá', 'đá'], emoji: '🍃' },
+  { parts: 'b + é', result: 'bé', fakes: ['mé', 'lé', 'vé'], emoji: '👶' },
+  { parts: 'm + ẹ', result: 'mẹ', fakes: ['bẹ', 'lẹ', 'vẹ'], emoji: '👩' },
+  { parts: 'b + ò', result: 'bò', fakes: ['cò', 'hò', 'mò'], emoji: '🐮' },
+  { parts: 'c + ô', result: 'cô', fakes: ['bô', 'tô', 'hô'], emoji: '👩‍🏫' },
+  { parts: 'b + ơ', result: 'bơ', fakes: ['cơ', 'mơ', 'nơ'], emoji: '🥑' },
+  { parts: 'n + ơ', result: 'nơ', fakes: ['bơ', 'cơ', 'tơ'], emoji: '🎀' },
+  { parts: 'm + ũ', result: 'mũ', fakes: ['cũ', 'bũ', 'tũ'], emoji: '👒' },
+  { parts: 'đ + á', result: 'đá', fakes: ['cá', 'lá', 'bá'], emoji: '🪨' },
+  { parts: 'c + ỏ', result: 'cỏ', fakes: ['bỏ', 'hỏ', 'mỏ'], emoji: '🌱' },
+  { parts: 'h + ổ', result: 'hổ', fakes: ['cổ', 'bổ', 'tổ'], emoji: '🐯' },
+  { parts: 'l + ê', result: 'lê', fakes: ['bê', 'mê', 'kê'], emoji: '🍐' },
+  { parts: 'x + e', result: 'xe', fakes: ['be', 'me', 'le'], emoji: '🚲' },
+  { parts: 't + ô', result: 'tô', fakes: ['bô', 'cô', 'hô'], emoji: '🚗' },
+  { parts: 'm + ì', result: 'mì', fakes: ['bì', 'cì', 'tì'], emoji: '🍞' },
+  { parts: 'c + ú', result: 'cú', fakes: ['bú', 'mú', 'tú'], emoji: '🦉' },
+  { parts: 'b + ố', result: 'bố', fakes: ['cố', 'tố', 'hố'], emoji: '👨' },
+  { parts: 'b + í', result: 'bí', fakes: ['mí', 'tí', 'ví'], emoji: '🎃' },
+  { parts: 'm + e', result: 'me', fakes: ['be', 'xe', 'le'], emoji: '🌿' },
+  { parts: 'd + ê', result: 'dê', fakes: ['bê', 'lê', 'mê'], emoji: '🐐' },
+  { parts: 'c + ò', result: 'cò', fakes: ['bò', 'hò', 'mò'], emoji: '🦢' },
+  { parts: 't + ổ', result: 'tổ', fakes: ['cổ', 'hổ', 'bổ'], emoji: '🪺' },
+  { parts: 'n + ụ', result: 'nụ', fakes: ['cụ', 'vụ', 'mụ'], emoji: '🌷' },
+  { parts: 'v + ẽ', result: 'vẽ', fakes: ['bẽ', 'sẽ', 'mẽ'], emoji: '🎨' },
+  { parts: 'đ + ỏ', result: 'đỏ', fakes: ['cỏ', 'bỏ', 'mỏ'], emoji: '❤️' },
+  { parts: 'b + ế', result: 'bế', fakes: ['kế', 'tế', 'mế'], emoji: '🤱' },
+];
+
+const PRE_PRIMARY_RIDDLES: Omit<QuizQuestion, 'id' | 'subject'>[] = [
+  { prompt: 'Con gì kêu "meo meo" và thích bắt chuột?', speechText: 'Con gì kêu meo meo và thích bắt chuột?', options: ['Con mèo 🐱', 'Con vịt 🦆', 'Con bò 🐮', 'Con voi 🐘'], correctIndex: 0, hint: 'Bạn nuôi trong nhà có ria mép dài!', explanation: 'Đó là Con mèo 🐱!' },
+  { prompt: 'Con gì kêu "gâu gâu" trông giữ nhà?', speechText: 'Con gì kêu gâu gâu trông giữ nhà?', options: ['Con chó 🐶', 'Con mèo 🐱', 'Con thỏ 🐰', 'Con gà 🐔'], correctIndex: 0, hint: 'Người bạn nhỏ trung thành của gia đình!', explanation: 'Đó là Con chó 🐶!' },
+  { prompt: 'Con gì kêu "cạp cạp" bơi dưới ao?', speechText: 'Con gì kêu cạp cạp bơi dưới ao?', options: ['Con vịt 🦆', 'Con lợn 🐷', 'Con khỉ 🐒', 'Con hổ 🐯'], correctIndex: 0, hint: 'Bạn có mỏ dẹt bơi rất giỏi!', explanation: 'Đó là Con vịt 🦆!' },
+  { prompt: 'Con gì gáy "ò ó o" mỗi sáng sớm?', speechText: 'Con gì gáy ò ó o mỗi sáng sớm?', options: ['Con gà trống 🐓', 'Con mèo 🐱', 'Con rùa 🐢', 'Con cá 🐟'], correctIndex: 0, hint: 'Gọi ông Mặt Trời thức dậy!', explanation: 'Đó là Con gà trống 🐓!' },
+  { prompt: 'Con gì kêu "ủn ỉn" có cái mũi tròn hồng?', speechText: 'Con gì kêu ủn ỉn có cái mũi tròn hồng?', options: ['Con lợn 🐷', 'Con chim 🐦', 'Con cá 🐟', 'Con ong 🐝'], correctIndex: 0, hint: 'Bạn nhỏ hồng hào mũm mĩm!', explanation: 'Đó là Con lợn 🐷!' },
+  { prompt: 'Con gì hai tai dài thích ăn củ cà rốt?', speechText: 'Con gì hai tai dài thích ăn củ cà rốt?', options: ['Con thỏ 🐰', 'Con cua 🦀', 'Con cá 🐟', 'Con ong 🐝'], correctIndex: 0, hint: 'Bộ lông trắng muốt nhảy lò cò!', explanation: 'Đó là bạn Thỏ trắng 🐰!' },
+  { prompt: 'Quả gì vỏ xanh, ruột đỏ, hạt đen, ăn rất mát?', speechText: 'Quả gì vỏ xanh, ruột đỏ, ăn rất mát mùa hè?', options: ['Quả dưa hấu 🍉', 'Quả chuối 🍌', 'Quả cam 🍊', 'Quả nho 🍇'], correctIndex: 0, hint: 'Quả to tròn hay ăn mùa hè!', explanation: 'Đó là Quả dưa hấu 🍉!' },
+  { prompt: 'Hoàn thành đồng dao: "Rồng rắn lên ___"', speechText: 'Hoàn thành tên trò chơi: Rồng rắn lên gì?', options: ['mây ☁️', 'cây 🌳', 'nhà 🏠', 'bàn 🪵'], correctIndex: 0, hint: 'Đám ... trắng bay trên trời!', explanation: '"Rồng rắn lên mây"!' },
+  { prompt: 'Hoàn thành đồng dao: "Dung dăng dung ___ dắt trẻ đi chơi"', speechText: 'Dung dăng dung gì dắt trẻ đi chơi?', options: ['dẻ', 'vẻ', 'kẻ', 'bẻ'], correctIndex: 0, hint: 'Bài đồng dao mầm non siêu quen thuộc!', explanation: '"Dung dăng dung dẻ, dắt trẻ đi chơi"!' },
+  { prompt: 'Hoàn thành bài hát: "Cháu yêu bà lắm, tóc bà ___"', speechText: 'Cháu yêu bà lắm, tóc bà màu gì nhỉ?', options: ['trắng 🤍', 'xanh 💙', 'đỏ ❤️', 'vàng 💛'], correctIndex: 0, hint: 'Tóc bà trắng như mây đấy con!', explanation: '"Cháu yêu bà lắm, tóc bà trắng màu trắng như mây!"' },
+  { prompt: 'Trái nghĩa với "TO" là gì nhỉ?', speechText: 'Con voi to, còn con kiến thì thế nào?', visualEmojis: ['🐘', '🐜'], options: ['Nhỏ', 'Cao', 'Dài', 'Nặng'], correctIndex: 0, hint: 'Con voi to, con kiến ...!', explanation: 'Trái nghĩa với "to" là "nhỏ"!' },
+  { prompt: 'Trái nghĩa với "CAO" là gì nhỉ?', speechText: 'Hươu cao cổ cao, còn chú mèo thì thế nào?', visualEmojis: ['🦒', '🐱'], options: ['Thấp', 'To', 'Dài', 'Nhanh'], correctIndex: 0, hint: 'Cây cao và cây ...!', explanation: 'Trái nghĩa với "cao" là "thấp"!' },
+  { prompt: 'Trái nghĩa với "NÓNG" là gì nhỉ?', speechText: 'Mùa hè trời nóng, còn que kem thì thế nào?', visualEmojis: ['☀️', '🍦'], options: ['Lạnh', 'Ấm', 'Sáng', 'Đẹp'], correctIndex: 0, hint: 'Ăn que kem mát ...!', explanation: 'Trái nghĩa với "nóng" là "lạnh"!' },
+  { prompt: 'Trái nghĩa với "NHANH" là gì nhỉ?', speechText: 'Thỏ chạy nhanh, còn bác rùa đi thế nào?', visualEmojis: ['🐇', '🐢'], options: ['Chậm', 'Mạnh', 'Vui', 'Gần'], correctIndex: 0, hint: 'Thỏ chạy nhanh, rùa bò ...!', explanation: 'Trái nghĩa với "nhanh" là "chậm"!' },
+  { prompt: 'Trái nghĩa với "BAN NGÀY" là gì nhỉ?', speechText: 'Trái nghĩa với ban ngày có Mặt Trời là gì?', visualEmojis: ['☀️', '🌙'], options: ['Ban đêm 🌙', 'Buổi trưa', 'Buổi sáng', 'Mùa hè'], correctIndex: 0, hint: 'Lúc có Mặt Trăng và ngôi sao!', explanation: 'Trái nghĩa với ban ngày là ban đêm!' },
+  { prompt: 'Trái nghĩa với "VUI" là gì nhỉ?', speechText: 'Trái nghĩa với vui vẻ là gì?', visualEmojis: ['😊', '😢'], options: ['Buồn 😢', 'Cười', 'Khỏe', 'Ngoan'], correctIndex: 0, hint: 'Khi khóc nhè là đang ...!', explanation: 'Trái nghĩa với "vui" là "buồn"!' },
+  { prompt: 'Chữ cái nào đội chiếc mũ nón nhỏ trên đầu?', speechText: 'Trong 4 chữ dưới đây, chữ nào đội chiếc mũ nón?', options: ['ô', 'o', 'a', 'u'], correctIndex: 0, hint: 'Ô thì đội mũ!', explanation: 'Chữ "ô" có chiếc mũ nón trên đầu!' },
+  { prompt: 'Chữ cái nào có thêm nét râu xinh bên phải?', speechText: 'Trong 4 chữ dưới đây, chữ nào có thêm nét râu?', options: ['ơ', 'o', 'a', 'e'], correctIndex: 0, hint: 'Ơ thì thêm râu!', explanation: 'Chữ "ơ" có thêm chiếc râu xinh!' },
+  { prompt: 'Chữ cái nào tròn xoe như quả trứng gà?', speechText: 'Chữ nào tròn như quả trứng gà?', options: ['o', 'l', 't', 'm'], correctIndex: 0, hint: 'O tròn như quả trứng gà!', explanation: 'Đó là chữ "o"!' },
+  { prompt: 'Chữ cái nào có dấu chấm tròn xinh trên đầu?', speechText: 'Chữ nào có dấu chấm tròn nhỏ trên đầu?', options: ['i', 'l', 'n', 'c'], correctIndex: 0, hint: 'Chữ i ngắn có chấm tròn trên đầu!', explanation: 'Đó là chữ "i"!' },
 ];
 
 let cachedBank: QuizQuestion[] | null = null;
 
 /**
- * Generates 540+ unique Trạng Nguyên Tiếng Việt Lớp 1 questions!
+ * Generates 515+ gentle, audio-supported Pre-Primary (5yo Tiền Tiểu Học) Vietnamese questions!
  */
 export function getGirlVietnameseBank(): QuizQuestion[] {
   if (cachedBank) return cachedBank;
   const bank: QuizQuestion[] = [];
   let seq = 1;
 
-  // 1. Picture -> Word (132 unique questions)
-  for (const w of VI_GRADE1_VOCAB) {
-    const sameCat = VI_GRADE1_VOCAB.filter((x) => x.full !== w.full && x.category === w.category);
-    const distractors = shuffle(sameCat).slice(0, 3).map((d) => d.full);
+  // 1. 29 Vietnamese Letters Recognition: Listen & Pick lowercase + Uppercase->Lowercase + Picture Clue (116 unique questions)
+  for (let i = 0; i < VI_ALPHABET_29.length; i++) {
+    const lt = VI_ALPHABET_29[i];
+    const otherLowers = shuffle(
+      VI_ALPHABET_29.filter((x) => x.lower !== lt.lower).map((x) => x.lower)
+    ).slice(0, 3);
+    const opts1 = shuffle([lt.lower, ...otherLowers]);
+    bank.push({
+      id: `gv-let-listen-${seq++}`,
+      subject: 'vietnamese',
+      sourceTag: 'Tiếng Việt 5 tuổi • Chữ cái',
+      prompt: `Nghe đọc và chọn đúng chữ cái "${lt.lower}" nhé!`,
+      speechText: `Con hãy chọn chữ ${lt.readName}, trong từ ${lt.example} nhé!`,
+      visualEmojis: [lt.emoji],
+      options: opts1,
+      correctIndex: opts1.indexOf(lt.lower),
+      hint: `Gợi ý: ${lt.clue}!`,
+      explanation: `Đúng rồi! Đây là chữ "${lt.lower}" (trong từ ${lt.example})!`,
+    });
+
+    const opts2 = shuffle([lt.lower, ...otherLowers]);
+    bank.push({
+      id: `gv-let-case-${seq++}`,
+      subject: 'vietnamese',
+      sourceTag: 'Tiếng Việt 5 tuổi • Chữ hoa - thường',
+      prompt: `Tìm chữ in thường giống với chữ in hoa "${lt.upper}":`,
+      speechText: `Tìm chữ in thường của chữ ${lt.readName} nhé!`,
+      visualEmojis: [lt.emoji],
+      options: opts2,
+      correctIndex: opts2.indexOf(lt.lower),
+      hint: `Chữ in hoa "${lt.upper}" đọc là ${lt.readName}!`,
+      explanation: `Chữ hoa "${lt.upper}" đi cùng chữ thường "${lt.lower}"!`,
+    });
+
+    const otherUppers = shuffle(
+      VI_ALPHABET_29.filter((x) => x.upper !== lt.upper).map((x) => x.upper)
+    ).slice(0, 3);
+    const opts3 = shuffle([lt.upper, ...otherUppers]);
+    bank.push({
+      id: `gv-let-up-${seq++}`,
+      subject: 'vietnamese',
+      sourceTag: 'Tiếng Việt 5 tuổi • Chữ hoa - thường',
+      prompt: `Tìm chữ in HOA của chữ "${lt.lower}":`,
+      speechText: `Tìm chữ in hoa của chữ ${lt.readName} nhé!`,
+      options: opts3,
+      correctIndex: opts3.indexOf(lt.upper),
+      hint: `Đây là chữ ${lt.readName} trong từ ${lt.example}!`,
+      explanation: `Chữ in hoa của "${lt.lower}" là "${lt.upper}"!`,
+    });
+  }
+
+  // 2. Picture -> Word recognition (distinct, non-tricky options with emojis!) (96 unique questions)
+  for (const w of PRE_PRIMARY_WORDS) {
+    const distractors = shuffle(
+      PRE_PRIMARY_WORDS.filter((x) => x.full !== w.full && x.cat === w.cat)
+    )
+      .slice(0, 3)
+      .map((x) => x.full);
+    const opts = shuffle([w.full, ...distractors]);
     bank.push({
       id: `gv-pic-${seq++}`,
       subject: 'vietnamese',
-      sourceTag: 'Trạng Nguyên TV',
+      sourceTag: 'Tiếng Việt 5 tuổi • Nhìn hình đọc từ',
       prompt: 'Hình bên dưới gọi tên là gì nhỉ?',
-      speechText: 'Con nhìn hình và chọn tên gọi đúng nhé!',
+      speechText: 'Con nhìn hình vẽ và chọn tên gọi đúng nhé!',
       visualEmojis: [w.emoji],
-      options: [w.full, ...distractors],
-      correctIndex: 0,
-      hint: `Đây thuộc nhóm ${w.category} rất quen thuộc với bé!`,
-      explanation: `Đúng rồi! Hình này là "${w.full}".`,
+      options: opts,
+      correctIndex: opts.indexOf(w.full),
+      hint: `Đây là một ${w.cat.toLowerCase()} rất quen thuộc!`,
+      explanation: `Đúng rồi! Hình này là "${w.full}" ${w.emoji}!`,
     });
   }
 
-  // 2. Tone mark identification (132 unique questions)
-  const ALL_TONES = ['Dấu sắc', 'Dấu huyền', 'Dấu hỏi', 'Dấu ngã', 'Dấu nặng', 'Thanh ngang (không dấu)'];
-  for (const w of VI_GRADE1_VOCAB) {
-    const tone = detectVietnameseTone(w.keySyllable);
-    const others = shuffle(ALL_TONES.filter((t) => t !== tone)).slice(0, 3);
-    bank.push({
-      id: `gv-tone-${seq++}`,
-      subject: 'vietnamese',
-      sourceTag: 'Trạng Nguyên TV',
-      prompt: `Tiếng "${w.keySyllable}" (trong "${w.full}") có dấu thanh gì?`,
-      speechText: `Tiếng ${w.keySyllable} có dấu thanh gì nhỉ?`,
-      visualEmojis: [w.emoji],
-      options: [tone, ...others],
-      correctIndex: 0,
-      hint: `Nhìn kỹ trên hoặc dưới nguyên âm của tiếng "${w.keySyllable}" nhé!`,
-      explanation: `Tiếng "${w.keySyllable}" mang ${tone}!`,
-    });
-  }
-
-  // 3. Missing initial letter / consonant (125+ unique questions)
-  for (const w of VI_GRADE1_VOCAB) {
-    if (!w.missingStart) continue;
+  // 3. Simple single-letter missing beginning (no hard digraph traps!) (80+ unique questions)
+  for (const w of PRE_PRIMARY_WORDS) {
+    if (!w.firstChar) continue;
+    const opts = shuffle([w.firstChar.answer, ...w.firstChar.distractors]);
     bank.push({
       id: `gv-miss-${seq++}`,
       subject: 'vietnamese',
-      sourceTag: 'Trạng Nguyên TV',
-      prompt: `Điền chữ cái còn thiếu: "${w.missingStart.masked}"`,
-      speechText: `Điền chữ cái còn thiếu vào từ ${w.full}`,
+      sourceTag: 'Tiếng Việt 5 tuổi • Điền chữ cái',
+      prompt: `Điền 1 chữ cái vào chỗ trống: "${w.firstChar.masked}"`,
+      speechText: `Điền chữ cái còn thiếu cho từ ${w.full} nhé!`,
       visualEmojis: [w.emoji],
-      options: [w.missingStart.answer, ...w.missingStart.distractors],
-      correctIndex: 0,
-      hint: w.missingStart.rule,
-      explanation: `Điền "${w.missingStart.answer}" ta được từ đúng là "${w.full}"!`,
+      options: opts,
+      correctIndex: opts.indexOf(w.firstChar.answer),
+      hint: `Con đọc chậm tiếng "${w.keySyllable}" để nghe chữ đầu tiên nhé!`,
+      explanation: `Điền chữ "${w.firstChar.answer}" ta được "${w.full}"!`,
     });
   }
 
-  // 4. Correct Spelling Choice (132 unique questions)
-  for (const w of VI_GRADE1_VOCAB) {
+  // 4. Gentle Tone Identification with visual mark symbols (96 unique questions)
+  const TONE_LABELS: Record<string, string> = {
+    'Dấu sắc': 'Dấu sắc (´)',
+    'Dấu huyền': 'Dấu huyền (`)',
+    'Dấu hỏi': 'Dấu hỏi (ˀ)',
+    'Dấu ngã': 'Dấu ngã (~)',
+    'Dấu nặng': 'Dấu nặng (.)',
+    'Thanh ngang (không dấu)': 'Không dấu',
+  };
+  const ALL_TONE_LABELS = Object.values(TONE_LABELS);
+  for (const w of PRE_PRIMARY_WORDS) {
+    const rawTone = detectVietnameseTone(w.keySyllable);
+    const label = TONE_LABELS[rawTone] || rawTone;
+    const others = shuffle(ALL_TONE_LABELS.filter((t) => t !== label)).slice(0, 3);
+    const opts = shuffle([label, ...others]);
     bank.push({
-      id: `gv-spell-${seq++}`,
+      id: `gv-tone-${seq++}`,
       subject: 'vietnamese',
-      sourceTag: 'Trạng Nguyên TV',
-      prompt: `Chọn từ viết ĐÚNG chính tả cho hình này:`,
-      speechText: `Chọn từ viết đúng chính tả cho ${w.full} nhé!`,
+      sourceTag: 'Tiếng Việt 5 tuổi • Dấu thanh',
+      prompt: `Tiếng "${w.keySyllable}" có dấu thanh gì nhỉ?`,
+      speechText: `Con nhìn tiếng ${w.keySyllable} xem có dấu thanh gì nhé!`,
       visualEmojis: [w.emoji],
-      options: [w.full, ...w.typoDistractors],
-      correctIndex: 0,
-      hint: `Đọc chậm từng tiếng và kiểm tra âm đầu, vần và dấu thanh của "${w.full}"!`,
-      explanation: `Cách viết đúng chính tả là "${w.full}"!`,
+      options: opts,
+      correctIndex: opts.indexOf(label),
+      hint: `Nhìn phía trên hoặc phía dưới chữ trong tiếng "${w.keySyllable}"!`,
+      explanation: `Tiếng "${w.keySyllable}" có ${label}!`,
     });
   }
 
-  // 5. Curated Trạng Nguyên riddles, rhymes, opposites & reading (40 questions)
-  for (const item of TRANG_NGUYEN_GIRL_EXTRA) {
+  // 5. Simple 1-Syllable Blending (Ghép vần đơn Tiền Tiểu Học — 60 unique questions: 30 forward + 30 reverse)
+  for (const bl of SIMPLE_BLENDS) {
+    const opts = shuffle([bl.result, ...bl.fakes]);
+    bank.push({
+      id: `gv-blend-${seq++}`,
+      subject: 'vietnamese',
+      sourceTag: 'Tiếng Việt 5 tuổi • Ghép vần dễ',
+      prompt: `Ghép vần:  ${bl.parts}  =  ?`,
+      speechText: `Ghép vần ${bl.parts.replace('+', 'với')} đọc thành tiếng gì nhỉ?`,
+      visualEmojis: [bl.emoji],
+      options: opts,
+      correctIndex: opts.indexOf(bl.result),
+      hint: `Đọc nối nhanh ${bl.parts} lại với nhau nhé!`,
+      explanation: `${bl.parts} ghép lại đọc là "${bl.result}" ${bl.emoji}!`,
+    });
+
+    const optsRev = shuffle([bl.result, ...bl.fakes]);
+    bank.push({
+      id: `gv-hear-${seq++}`,
+      subject: 'vietnamese',
+      sourceTag: 'Tiếng Việt 5 tuổi • Nghe tìm tiếng',
+      prompt: `Nghe giọng đọc và chọn đúng tiếng "${bl.result}":`,
+      speechText: `Con hãy chọn đúng chữ ${bl.result} nhé!`,
+      visualEmojis: [bl.emoji],
+      options: optsRev,
+      correctIndex: optsRev.indexOf(bl.result),
+      hint: `Nhìn hình ${bl.emoji} và đánh vần từng đáp án nhé!`,
+      explanation: `Chính xác! Đó là tiếng "${bl.result}"!`,
+    });
+  }
+
+  // 6. Curated Preschool Riddles, Nursery Rhymes & Easy Opposites (20 unique questions)
+  for (const item of PRE_PRIMARY_RIDDLES) {
+    const correctVal = item.options[item.correctIndex];
+    const shuffledOpts = shuffle(item.options);
     bank.push({
       ...item,
-      id: `gv-tn-${seq++}`,
+      id: `gv-rid-${seq++}`,
       subject: 'vietnamese',
-      sourceTag: 'Trạng Nguyên TV',
+      sourceTag: 'Tiếng Việt 5 tuổi • Đố vui',
+      options: shuffledOpts,
+      correctIndex: shuffledOpts.indexOf(correctVal),
     });
+  }
+
+  // 7. Visual Word -> Matching Picture & First Letter Recognition (80+ unique questions -> total 520+)
+  for (const w of PRE_PRIMARY_WORDS) {
+    if (!w.firstChar) continue;
+    const ansLetter = w.firstChar.answer.toLowerCase();
+    const wrongWords = shuffle(
+      PRE_PRIMARY_WORDS.filter(
+        (x) =>
+          x.full !== w.full &&
+          x.emoji !== w.emoji &&
+          (!x.firstChar || x.firstChar.answer.toLowerCase() !== ansLetter)
+      )
+    ).slice(0, 3);
+    if (wrongWords.length === 3) {
+      const correctOpt = `${w.emoji} ${w.full}`;
+      const opts = shuffle([
+        correctOpt,
+        ...wrongWords.map((x) => `${x.emoji} ${x.full}`),
+      ]);
+      bank.push({
+        id: `gv-letpic-${seq++}`,
+        subject: 'vietnamese',
+        sourceTag: 'Tiếng Việt 5 tuổi • Chữ cái & Hình ảnh',
+        prompt: `Trong các hình sau, tiếng "${w.keySyllable}" bắt đầu bằng chữ "${ansLetter}". Chọn đúng hình nhé!`,
+        speechText: `Con hãy chọn đúng hình ${w.full} nhé!`,
+        options: opts,
+        correctIndex: opts.indexOf(correctOpt),
+        hint: `Tìm hình ${w.cat.toLowerCase()} có tên chứa tiếng "${w.keySyllable}"!`,
+        explanation: `Đúng rồi! ${w.emoji} ${w.full} có tiếng "${w.keySyllable}" bắt đầu bằng chữ "${ansLetter}"!`,
+      });
+    }
   }
 
   cachedBank = bank;

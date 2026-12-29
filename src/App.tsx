@@ -43,6 +43,7 @@ import { CompareBalanceGame } from './components/CompareBalanceGame';
 import { DiscoveryLab } from './components/DiscoveryLab';
 import { EnglishStudio } from './components/EnglishStudio';
 import { HoneycombMath } from './components/HoneycombMath';
+import { ThinkingMathStudio } from './components/ThinkingMathStudio';
 import { GameArcadeHub } from './components/GameArcadeHub';
 import { StoryLibrary } from './components/StoryLibrary';
 import { StickerStudio } from './components/StickerStudio';
@@ -65,6 +66,7 @@ type Screen =
   | { view: 'writing'; childId: string }
   | { view: 'balance'; childId: string }
   | { view: 'honeycomb'; childId: string }
+  | { view: 'thinking-math'; childId: string }
   | { view: 'english-studio'; childId: string }
   | { view: 'discovery'; childId: string }
   | { view: 'arcade'; childId: string }
@@ -821,6 +823,7 @@ export const App: React.FC = () => {
           onOpenWriting={() => setScreen({ view: 'writing', childId: activeChild.id })}
           onOpenBalance={() => setScreen({ view: 'balance', childId: activeChild.id })}
           onOpenHoneycomb={() => setScreen({ view: 'honeycomb', childId: activeChild.id })}
+          onOpenThinkingMath={() => setScreen({ view: 'thinking-math', childId: activeChild.id })}
           onOpenEnglishStudio={() => setScreen({ view: 'english-studio', childId: activeChild.id })}
           onOpenDiscovery={() => setScreen({ view: 'discovery', childId: activeChild.id })}
           onOpenArcade={() => setScreen({ view: 'arcade', childId: activeChild.id })}
@@ -877,6 +880,17 @@ export const App: React.FC = () => {
           onBack={() => setScreen({ view: 'dashboard', childId: activeChild.id })}
           onComplete={(correct, total, earned) =>
             handleGenericLabAward(activeChild.id, 'honeycomb', 'math', correct, total, earned)
+          }
+        />
+      )}
+
+      {screen.view === 'thinking-math' && activeChild && (
+        <ThinkingMathStudio
+          child={activeChild}
+          soundEnabled={familyState.soundEnabled}
+          onBack={() => setScreen({ view: 'dashboard', childId: activeChild.id })}
+          onAwardLearning={(correct, total, earned) =>
+            handleGenericLabAward(activeChild.id, 'thinking-math', 'math', correct, total, earned)
           }
         />
       )}

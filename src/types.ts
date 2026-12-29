@@ -144,6 +144,7 @@ export type SessionCategory =
   | 'exam'
   | 'mistake-review'
   | 'honeycomb'
+  | 'thinking-math'
   | 'discovery'
   | 'english-studio'
   | 'arcade';

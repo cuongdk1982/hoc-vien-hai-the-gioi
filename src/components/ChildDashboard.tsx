@@ -71,6 +71,7 @@ interface ChildDashboardProps {
   onOpenWriting: () => void;
   onOpenBalance: () => void;
   onOpenHoneycomb: () => void;
+  onOpenThinkingMath: () => void;
   onOpenEnglishStudio: () => void;
   onOpenDiscovery: () => void;
   onOpenArcade: () => void;
@@ -104,6 +105,7 @@ export const ChildDashboard: React.FC<ChildDashboardProps> = ({
   onOpenWriting,
   onOpenBalance,
   onOpenHoneycomb,
+  onOpenThinkingMath,
   onOpenEnglishStudio,
   onOpenDiscovery,
   onOpenArcade,
@@ -497,6 +499,27 @@ export const ChildDashboard: React.FC<ChildDashboardProps> = ({
 
           {/* Special Practice & Interactive Labs Row */}
           <div className="practice-tools-grid">
+            <button
+              id="btn-thinking-math"
+              className="practice-card thinking-accent"
+              onClick={() => {
+                playClick(soundEnabled);
+                onOpenThinkingMath();
+              }}
+            >
+              <div className="practice-icon">
+                <Brain size={24} />
+              </div>
+              <div className="practice-body">
+                <strong>🧠 Xưởng Toán Tư Duy (Tương Tác)</strong>
+                <small>
+                  {child.ageTrack === 'age6'
+                    ? 'Khung 10 ô, Sudoku hình 4×4, Gương đối xứng & Mê cung số 1–10!'
+                    : 'Khối 3D Minecraft, Cân Đại Số, Sơ Đồ Singapore & Ma Phương 3×3!'}
+                </small>
+              </div>
+            </button>
+
             <button
               id="btn-honeycomb-math"
               className="practice-card honeycomb-accent"

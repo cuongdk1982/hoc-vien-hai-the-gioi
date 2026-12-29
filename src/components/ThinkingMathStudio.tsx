@@ -3,7 +3,10 @@ import { ArrowLeft, Brain, CheckCircle2, Sparkles, Trophy, Volume2 } from 'lucid
 import { ChildProfile } from '../types';
 import { THINKING_MODULES, ThinkingModuleId } from '../data/thinkingMathData';
 import {
+  HideBoxModule,
+  NumberHouseModule,
   NumberMazeModule,
+  SpatialShadowModule,
   Sudoku4Module,
   SymmetryModule,
   TenFrameModule,
@@ -218,6 +221,15 @@ export const ThinkingMathStudio: React.FC<ThinkingMathStudioProps> = ({
 
           {activeModule === 'tenframe' && (
             <TenFrameModule soundEnabled={soundEnabled} onFinishModule={handleFinishModule} />
+          )}
+          {activeModule === 'hidebox' && (
+            <HideBoxModule soundEnabled={soundEnabled} onFinishModule={handleFinishModule} />
+          )}
+          {activeModule === 'numhouse' && (
+            <NumberHouseModule soundEnabled={soundEnabled} onFinishModule={handleFinishModule} />
+          )}
+          {activeModule === 'spatial' && (
+            <SpatialShadowModule soundEnabled={soundEnabled} onFinishModule={handleFinishModule} />
           )}
           {activeModule === 'sudoku4' && (
             <Sudoku4Module soundEnabled={soundEnabled} onFinishModule={handleFinishModule} />

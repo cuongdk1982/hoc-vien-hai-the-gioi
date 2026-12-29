@@ -407,3 +407,65 @@ export const WEEKLY_CHEST_MILESTONES: WeeklyChestMilestone[] = [
   { points: 100, title: 'Rương Bạc Tuần', emoji: '🥈', currencyReward: 25, clawTicketReward: 1, spinTicketReward: 1 },
   { points: 150, title: 'Rương Vàng Tuần', emoji: '🏆', currencyReward: 40, clawTicketReward: 2, spinTicketReward: 1 },
 ];
+
+
+// ============================================================================
+// GROUP 3 (iMath): VIETNAM LANDMARK POSTCARD JOURNEY (PERMANENTLY KEPT!)
+// ============================================================================
+export interface VietnamPostcard {
+  id: string;
+  title: string;
+  region: string;
+  emoji: string;
+  requiredCorrect: number;
+  gradient: string;
+  story: string;
+}
+
+export const VIETNAM_POSTCARDS: VietnamPostcard[] = [
+  {
+    id: 'pc-hoguom',
+    title: 'Hồ Gươm – Tháp Rùa',
+    region: 'Thủ đô Hà Nội',
+    emoji: '🏛️',
+    requiredCorrect: 10,
+    gradient: 'linear-gradient(135deg, #f43f5e, #fb923c)',
+    story: 'Hồ Hoàn Kiếm nằm giữa lòng Thủ đô Hà Nội ngàn năm văn hiến, gắn liền với truyền thuyết vua Lê Lợi trả gươm báu cho Rùa Vàng.',
+  },
+  {
+    id: 'pc-halong',
+    title: 'Vịnh Hạ Long',
+    region: 'Quảng Ninh',
+    emoji: '⛵',
+    requiredCorrect: 35,
+    gradient: 'linear-gradient(135deg, #0284c7, #14b8a6)',
+    story: 'Vịnh Hạ Long có gần 2.000 hòn đảo đá vôi kỳ vĩ trên làn nước xanh ngọc, được UNESCO công nhận là Di sản Thiên nhiên Thế giới!',
+  },
+  {
+    id: 'pc-hue',
+    title: 'Cố Đô Huế',
+    region: 'Thừa Thiên Huế',
+    emoji: '🏯',
+    requiredCorrect: 70,
+    gradient: 'linear-gradient(135deg, #7c3aed, #ec4899)',
+    story: 'Kinh thành Huế mộng mơ bên dòng sông Hương thơ mộng, lưu giữ những cung điện cổ kính và nhã nhạc cung đình nổi tiếng.',
+  },
+  {
+    id: 'pc-hoian',
+    title: 'Phố Cổ Hội An',
+    region: 'Quảng Nam',
+    emoji: '🏮',
+    requiredCorrect: 120,
+    gradient: 'linear-gradient(135deg, #f59e0b, #ef4444)',
+    story: 'Phố cổ Hội An rực rỡ sắc đèn lồng lung linh mỗi buổi tối, nổi tiếng với Chùa Cầu cổ kính và những mái nhà vàng rực nắng.',
+  },
+  {
+    id: 'pc-camau',
+    title: 'Đất Mũi Cà Mau',
+    region: 'Cực Nam Tổ Quốc',
+    emoji: '🌊',
+    requiredCorrect: 180,
+    gradient: 'linear-gradient(135deg, #059669, #0ea5e9)',
+    story: 'Đất Mũi Cà Mau là mảnh đất thiêng liêng cực Nam của Việt Nam — nơi duy nhất trên đất liền có thể ngắm Mặt Trời mọc ở biển Đông và lặn ở biển Tây!',
+  },
+];

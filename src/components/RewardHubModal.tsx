@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
-import { Award, CheckCircle2, ChevronLeft, ChevronRight, Clock, Gift, Sparkles, X } from 'lucide-react';
+import { Award, CheckCircle2, ChevronLeft, ChevronRight, Clock, Gift, Sparkles, Volume2, X } from 'lucide-react';
 import { ChildProfile } from '../types';
+import { getChildTotalCorrect } from '../data/defaultState';
 import {
   AVATAR_HATS,
   BADGE_CATALOG,
@@ -9,6 +10,7 @@ import {
   PlushieItem,
   STUDY_TIME_MILESTONES,
   StudyTimeMilestone,
+  VIETNAM_POSTCARDS,
   WEEKLY_CHEST_MILESTONES,
   WeeklyChestMilestone,
   WHEEL_SEGMENTS,
@@ -18,7 +20,7 @@ import {
 } from '../data/gamificationData';
 import { playClick, playCorrect, playFanfare, speakText } from '../utils/sound';
 
-export type RewardHubTab = 'missions' | 'pet' | 'wheel' | 'claw' | 'badges';
+export type RewardHubTab = 'missions' | 'claw' | 'postcards' | 'pet' | 'wheel' | 'badges';
 
 interface RewardHubModalProps {
   child: ChildProfile;
@@ -214,6 +216,16 @@ export const RewardHubModal: React.FC<RewardHubModalProps> = ({
             }}
           >
             🧸 Gắp Thú ({child.clawTickets || 0})
+          </button>
+          <button
+            id="hub-tab-postcards"
+            className={`hub-tab-btn ${tab === 'postcards' ? 'active' : ''}`}
+            onClick={() => {
+              playClick(soundEnabled);
+              setTab('postcards');
+            }}
+          >
+            🗺️ Bưu Thiếp VN ({VIETNAM_POSTCARDS.filter((p) => getChildTotalCorrect(child) >= p.requiredCorrect).length}/5)
           </button>
           <button
             id="hub-tab-pet"
@@ -668,6 +680,56 @@ export const RewardHubModal: React.FC<RewardHubModalProps> = ({
               </div>
             </div>
           )}
+
+          {/* TAB: VIETNAM LANDMARK POSTCARD JOURNEY */}
+          {tab === 'postcards' && (() => {
+            const totalCorrect = getChildTotalCorrect(child);
+            return (
+              <div className="hub-stack">
+                <div className="mission-chest-banner">
+                  <div className="chest-icon-big">🗺️</div>
+                  <div className="chest-info">
+                    <h4>Hành Trình Bưu Thiếp Danh Lam Việt Nam</h4>
+                    <p>
+                      Mỗi khi bé tích lũy đủ câu trả lời đúng (hiện có <strong>{totalCorrect} câu đúng</strong>), bé sẽ mở khóa vĩnh viễn Bưu Thiếp từ Bắc vào Nam!
+                    </p>
+                  </div>
+                </div>
+
+                <div className="postcards-grid">
+                  {VIETNAM_POSTCARDS.map((pc, idx) => {
+                    const unlocked = totalCorrect >= pc.requiredCorrect;
+                    return (
+                      <div key={pc.id} className={`vn-postcard ${unlocked ? 'unlocked' : 'locked'}`}>
+                        <div className="vn-pc-banner" style={{ background: pc.gradient }}>
+                          <span className="vn-pc-emoji">{unlocked ? pc.emoji : '🔒'}</span>
+                          <span className="vn-pc-stamp">CHẶNG {idx + 1}</span>
+                        </div>
+                        <div className="vn-pc-body">
+                          <h4>{pc.title}</h4>
+                          <small>{pc.region}</small>
+                          <p>
+                            {unlocked
+                              ? pc.story
+                              : `Cần tích lũy ${pc.requiredCorrect} câu đúng để mở khóa Bưu Thiếp này (${totalCorrect}/${pc.requiredCorrect}).`}
+                          </p>
+                          {unlocked && (
+                            <button
+                              type="button"
+                              className="btn-secondary-sm"
+                              onClick={() => speakText(`${pc.title}, ${pc.region}. ${pc.story}`, 'vi-VN', true)}
+                            >
+                              <Volume2 size={15} /> Nghe thuyết minh
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })()}
 
           {/* TAB 4: BADGES */}
           {tab === 'badges' && (

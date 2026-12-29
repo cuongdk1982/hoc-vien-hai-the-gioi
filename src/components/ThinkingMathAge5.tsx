@@ -2,6 +2,9 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowRight, CheckCircle2, HelpCircle, RotateCcw, Sparkles, Volume2 } from 'lucide-react';
 import {
   getVerifiedMazes,
+  HIDE_BOX_PUZZLES,
+  NUMBER_HOUSE_PUZZLES,
+  SPATIAL_SHADOW_PUZZLES,
   SUDOKU4_PUZZLES,
   SYMMETRY_PUZZLES,
   TEN_FRAME_PUZZLES,
@@ -736,6 +739,455 @@ export const NumberMazeModule: React.FC<ThinkingModuleRunProps> = ({
           </div>
         </>
       )}
+    </div>
+  );
+};
+
+
+// ============================================================================
+// 5. "MẤY BẠN ĐANG TRỐN?" — HIDE-AND-SEEK NUMBER BONDS (iMath)
+// ============================================================================
+export const HideBoxModule: React.FC<ThinkingModuleRunProps> = ({
+  soundEnabled,
+  onFinishModule,
+}) => {
+  const [idx, setIdx] = useState(0);
+  const puzzle = HIDE_BOX_PUZZLES[idx];
+  const [status, setStatus] = useState<'playing' | 'correct' | 'wrong'>('playing');
+  const [showHint, setShowHint] = useState(false);
+  const [correctCount, setCorrectCount] = useState(0);
+
+  useEffect(() => {
+    const p = HIDE_BOX_PUZZLES[idx];
+    setStatus('playing');
+    setShowHint(false);
+    speakText(
+      `Có tất cả ${p.total} ${p.friendName}. Bên ngoài sân có ${p.outside} bạn. Hỏi có mấy bạn đang trốn trong chiếc hộp gỗ bí mật nhé!`,
+      'vi-VN',
+      soundEnabled
+    );
+    return () => stopSpeaking();
+  }, [idx, soundEnabled]);
+
+  const handlePick = (num: number) => {
+    if (status === 'correct') return;
+    if (num === puzzle.hidden) {
+      playCorrect(soundEnabled);
+      setStatus('correct');
+      setCorrectCount((c) => c + 1);
+      speakText(
+        `Ú òa! Mở hộp ra có đúng ${puzzle.hidden} ${puzzle.friendName}! ${puzzle.outside} cộng ${puzzle.hidden} bằng ${puzzle.total}!`,
+        'vi-VN',
+        soundEnabled
+      );
+    } else {
+      playWrong(soundEnabled);
+      setStatus('wrong');
+    }
+  };
+
+  const handleNext = () => {
+    playClick(soundEnabled);
+    if (idx + 1 >= HIDE_BOX_PUZZLES.length) {
+      playFanfare(soundEnabled);
+      onFinishModule(correctCount, HIDE_BOX_PUZZLES.length, correctCount * 4 + 10, 'Mấy Bạn Đang Trốn?');
+    } else {
+      setIdx((i) => i + 1);
+    }
+  };
+
+  return (
+    <div className="tm-stage-card">
+      <div className="tm-stage-top">
+        <div className="smiling-stars-bar" aria-label="Tiến độ ngôi sao cười">
+          {HIDE_BOX_PUZZLES.map((_, i) => (
+            <span key={i} className={`sm-star ${i < idx || (i === idx && status === 'correct') ? 'lit' : ''}`}>
+              {i < idx || (i === idx && status === 'correct') ? '🌟' : '⭐'}
+            </span>
+          ))}
+        </div>
+        <button
+          type="button"
+          className="btn-speak"
+          onClick={() =>
+            speakText(
+              `Có tất cả ${puzzle.total} ${puzzle.friendName}. Bên ngoài sân có ${puzzle.outside} bạn. Hỏi mấy bạn đang trốn trong chiếc hộp?`,
+              'vi-VN',
+              true
+            )
+          }
+        >
+          <Volume2 size={18} /> Nghe lại
+        </button>
+      </div>
+
+      <h3 className="tm-prompt">
+        Có tất cả <strong>{puzzle.total}</strong> {puzzle.friendName}. Bên ngoài thấy{' '}
+        <strong>{puzzle.outside}</strong> bạn — hỏi mấy bạn đang trốn trong hộp gỗ?
+      </h3>
+
+      <div className="hidebox-stage">
+        <div className="hidebox-outside">
+          <small>Ngoài sân ({puzzle.outside})</small>
+          <div className="hidebox-emoji-row">
+            {Array.from({ length: puzzle.outside }, (_, i) => (
+              <span key={i} className="hidebox-friend">
+                {puzzle.emoji}
+              </span>
+            ))}
+          </div>
+        </div>
+
+        <span className="hidebox-plus">+</span>
+
+        <div className={`hidebox-crate ${status === 'correct' ? 'opened' : ''}`}>
+          <small>{status === 'correct' ? `Ú òa! Có ${puzzle.hidden} bạn!` : 'Trong hộp (?)'}</small>
+          {status === 'correct' ? (
+            <div className="hidebox-emoji-row revealed">
+              {Array.from({ length: puzzle.hidden }, (_, i) => (
+                <span key={i} className="hidebox-friend pop">
+                  {puzzle.emoji}
+                </span>
+              ))}
+            </div>
+          ) : (
+            <div className="crate-closed-visual">
+              <span>📦</span>
+              <strong>?</strong>
+            </div>
+          )}
+        </div>
+
+        <span className="hidebox-plus">=</span>
+
+        <div className="hidebox-total-badge">
+          <small>Tất cả</small>
+          <strong>{puzzle.total}</strong>
+        </div>
+      </div>
+
+      {/* Big tactile 1..9 number choices */}
+      <div className="hidebox-num-pad">
+        {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => (
+          <button
+            key={n}
+            id={`hidebox-num-${n}`}
+            type="button"
+            className={`hidebox-num-btn ${status === 'correct' && n === puzzle.hidden ? 'correct-num' : ''}`}
+            disabled={status === 'correct'}
+            onClick={() => handlePick(n)}
+          >
+            {n}
+          </button>
+        ))}
+      </div>
+
+      {showHint && <div className="hint-bubble">💡 {puzzle.hint}</div>}
+      {status === 'wrong' && (
+        <div className="tm-feedback wrong">
+          <span>Chưa đúng số bạn trốn trong hộp rồi! Con đếm tiếp từ {puzzle.outside} lên đến {puzzle.total} nhé!</span>
+        </div>
+      )}
+      {status === 'correct' && (
+        <div className="tm-feedback correct">
+          <CheckCircle2 size={22} />
+          <span>
+            Ú òa! Mở nắp hộp có đúng <strong>{puzzle.hidden}</strong> {puzzle.friendName}! ({puzzle.outside} + {puzzle.hidden} = {puzzle.total})
+          </span>
+        </div>
+      )}
+
+      <div className="tm-action-row">
+        {status !== 'correct' ? (
+          <button type="button" className="btn-secondary-sm" onClick={() => setShowHint((h) => !h)}>
+            <HelpCircle size={17} /> Gợi ý
+          </button>
+        ) : (
+          <button id="btn-tm-next" type="button" className="btn-primary" onClick={handleNext}>
+            {idx + 1 >= HIDE_BOX_PUZZLES.length ? 'Hoàn thành & Nhận thưởng 🎉' : 'Hộp bí mật tiếp theo'}{' '}
+            <ArrowRight size={18} />
+          </button>
+        )}
+      </div>
+    </div>
+  );
+};
+
+// ============================================================================
+// 6. "NGÔI NHÀ SỐ (3 -> 10)" — NUMBER HOUSES (iMath)
+// ============================================================================
+export const NumberHouseModule: React.FC<ThinkingModuleRunProps> = ({
+  soundEnabled,
+  onFinishModule,
+}) => {
+  const [idx, setIdx] = useState(0);
+  const house = NUMBER_HOUSE_PUZZLES[idx];
+  const [activeFloor, setActiveFloor] = useState(0);
+  const [filled, setFilled] = useState<Record<number, number>>({});
+  const [wrongMsg, setWrongMsg] = useState('');
+  const [solvedCount, setSolvedCount] = useState(0);
+
+  useEffect(() => {
+    setActiveFloor(0);
+    setFilled({});
+    setWrongMsg('');
+    speakText(
+      `Chào mừng đến Ngôi Nhà Số ${NUMBER_HOUSE_PUZZLES[idx].whole}! Mỗi tầng có 2 phòng cộng lại bằng ${NUMBER_HOUSE_PUZZLES[idx].whole}. Con hãy chọn số điền vào ô hỏi chấm nhé!`,
+      'vi-VN',
+      soundEnabled
+    );
+    return () => stopSpeaking();
+  }, [idx, soundEnabled]);
+
+  const allDone = Object.keys(filled).length === house.floors.length;
+
+  const handlePickNum = (n: number) => {
+    if (allDone) return;
+    const fl = house.floors[activeFloor];
+    if (n === fl.answer) {
+      playCorrect(soundEnabled);
+      setWrongMsg('');
+      const nextFilled = { ...filled, [activeFloor]: n };
+      setFilled(nextFilled);
+      if (Object.keys(nextFilled).length === house.floors.length) {
+        setSolvedCount((s) => s + 1);
+        speakText(`Tuyệt vời! Cả 3 tầng của Ngôi Nhà Số ${house.whole} đã sáng đèn rực rỡ!`, 'vi-VN', soundEnabled);
+      } else {
+        const nextIdx = house.floors.findIndex((_, fi) => nextFilled[fi] === undefined);
+        if (nextIdx >= 0) setActiveFloor(nextIdx);
+      }
+    } else {
+      playWrong(soundEnabled);
+      const known = fl.left !== null ? fl.left : fl.right!;
+      setWrongMsg(`Ồ! ${known} + ${n} = ${known + n}, chưa bằng ${house.whole}. Con thử số khác nhé!`);
+    }
+  };
+
+  const handleNext = () => {
+    playClick(soundEnabled);
+    if (idx + 1 >= NUMBER_HOUSE_PUZZLES.length) {
+      playFanfare(soundEnabled);
+      onFinishModule(solvedCount, NUMBER_HOUSE_PUZZLES.length, solvedCount * 5 + 10, 'Ngôi Nhà Số (3 → 10)');
+    } else {
+      setIdx((i) => i + 1);
+    }
+  };
+
+  return (
+    <div className="tm-stage-card">
+      <div className="tm-stage-top">
+        <span className="tm-pill">Ngôi Nhà {idx + 1}/{NUMBER_HOUSE_PUZZLES.length} • 🏠 Số {house.whole}</span>
+        <button
+          type="button"
+          className="btn-speak"
+          onClick={() =>
+            speakText(`Mỗi tầng của ngôi nhà có hai số cộng lại bằng ${house.whole} nhé!`, 'vi-VN', true)
+          }
+        >
+          <Volume2 size={18} /> Nghe lại
+        </button>
+      </div>
+
+      <p className="tm-sub-hint">
+        Mỗi tầng gồm 2 phòng có tổng bằng <strong>{house.whole}</strong>. Chạm chọn tầng rồi chọn số đúng để thắp sáng ngôi nhà!
+      </p>
+
+      <div className="numhouse-layout">
+        <div className="numhouse-card">
+          <div className="numhouse-roof" style={{ backgroundColor: house.roofColor }}>
+            <span>{house.roofEmoji}</span>
+            <strong>{house.whole}</strong>
+          </div>
+          <div className="numhouse-body">
+            {house.floors.map((fl, fi) => {
+              const isSolvedFloor = filled[fi] !== undefined;
+              const isActive = !allDone && activeFloor === fi;
+              return (
+                <div
+                  key={fi}
+                  className={`numhouse-floor ${isActive ? 'active-floor' : ''} ${isSolvedFloor ? 'lit-floor' : ''}`}
+                  onClick={() => !isSolvedFloor && setActiveFloor(fi)}
+                >
+                  <div className={`nh-win ${fl.left === null ? 'blank' : ''}`}>
+                    {fl.left !== null ? fl.left : isSolvedFloor ? filled[fi] : '?'}
+                  </div>
+                  <span className="nh-plus">+</span>
+                  <div className={`nh-win ${fl.right === null ? 'blank' : ''}`}>
+                    {fl.right !== null ? fl.right : isSolvedFloor ? filled[fi] : '?'}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="hidebox-num-pad" style={{ maxWidth: 320 }}>
+          {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => (
+            <button
+              key={n}
+              id={`numhouse-pick-${n}`}
+              type="button"
+              className="hidebox-num-btn"
+              disabled={allDone}
+              onClick={() => handlePickNum(n)}
+            >
+              {n}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {wrongMsg && <div className="tm-feedback wrong"><span>{wrongMsg}</span></div>}
+      {allDone && (
+        <>
+          <div className="tm-feedback correct">
+            <CheckCircle2 size={22} />
+            <span>Hoan hô! Cả 3 tầng của Ngôi Nhà Số {house.whole} đều đã sáng đèn lấp lánh!</span>
+          </div>
+          <div className="tm-action-row">
+            <button id="btn-tm-next" type="button" className="btn-primary" onClick={handleNext}>
+              {idx + 1 >= NUMBER_HOUSE_PUZZLES.length ? 'Hoàn thành & Nhận thưởng 🎉' : 'Ngôi nhà tiếp theo'}{' '}
+              <ArrowRight size={18} />
+            </button>
+          </div>
+        </>
+      )}
+    </div>
+  );
+};
+
+// ============================================================================
+// 7. GHÉP BÓNG MỜ & VỊ TRÍ KHÔNG GIAN (SHADOW MATCHING & SPATIAL)
+// ============================================================================
+export const SpatialShadowModule: React.FC<ThinkingModuleRunProps> = ({
+  soundEnabled,
+  onFinishModule,
+}) => {
+  const [idx, setIdx] = useState(0);
+  const puzzle = SPATIAL_SHADOW_PUZZLES[idx];
+  const [selected, setSelected] = useState<number | null>(null);
+  const [showHint, setShowHint] = useState(false);
+  const [correctCount, setCorrectCount] = useState(0);
+
+  // Deterministically shuffle options per puzzle index so answer isn't always first
+  const shuffledOpts = useMemo(() => {
+    const arr = puzzle.options.map((text, origIdx) => ({ text, origIdx }));
+    const shift = (idx * 2 + 1) % arr.length;
+    return arr.map((_, i) => arr[(i + shift) % arr.length]);
+  }, [puzzle.options, idx]);
+
+  useEffect(() => {
+    setSelected(null);
+    setShowHint(false);
+    speakText(SPATIAL_SHADOW_PUZZLES[idx].speechText, 'vi-VN', soundEnabled);
+    return () => stopSpeaking();
+  }, [idx, soundEnabled]);
+
+  const handleChoose = (origIdx: number) => {
+    if (selected !== null) return;
+    setSelected(origIdx);
+    if (origIdx === puzzle.correctIndex) {
+      playCorrect(soundEnabled);
+      setCorrectCount((c) => c + 1);
+      speakText(puzzle.explanation, 'vi-VN', soundEnabled);
+    } else {
+      playWrong(soundEnabled);
+    }
+  };
+
+  const handleNext = () => {
+    playClick(soundEnabled);
+    if (idx + 1 >= SPATIAL_SHADOW_PUZZLES.length) {
+      playFanfare(soundEnabled);
+      onFinishModule(correctCount, SPATIAL_SHADOW_PUZZLES.length, correctCount * 4 + 10, 'Ghép Bóng Mờ & Vị Trí');
+    } else {
+      setIdx((i) => i + 1);
+    }
+  };
+
+  return (
+    <div className="tm-stage-card">
+      <div className="tm-stage-top">
+        <div className="smiling-stars-bar">
+          {SPATIAL_SHADOW_PUZZLES.map((_, i) => (
+            <span key={i} className={`sm-star ${i < idx ? 'lit' : ''}`}>
+              {i < idx ? '🌟' : '⭐'}
+            </span>
+          ))}
+        </div>
+        <button
+          type="button"
+          className="btn-speak"
+          onClick={() => speakText(puzzle.speechText, 'vi-VN', true)}
+        >
+          <Volume2 size={18} /> Nghe câu hỏi
+        </button>
+      </div>
+
+      <h3 className="tm-prompt">{puzzle.prompt}</h3>
+
+      <div className="spatial-stage">
+        {puzzle.kind === 'shadow' && puzzle.shadowEmoji ? (
+          <div className={`shadow-card ${selected === puzzle.correctIndex ? 'revealed' : ''}`}>
+            <span className="shadow-silhouette">{puzzle.shadowEmoji}</span>
+            <small>{selected === puzzle.correctIndex ? '✨ Hiện hình rồi!' : '👤 Chiếc bóng bí ẩn'}</small>
+          </div>
+        ) : (
+          <div className={`position-scene ${puzzle.sceneLayout === 'col' ? 'col-scene' : 'row-scene'}`}>
+            {(puzzle.sceneCells || []).map((cell, ci) => (
+              <div key={ci} className={`pos-cell ${cell ? 'filled' : 'empty'}`}>
+                {cell}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <div className="quiz-options-grid">
+        {shuffledOpts.map((item, bi) => {
+          const isChosen = selected === item.origIdx;
+          const isRight = item.origIdx === puzzle.correctIndex;
+          let cls = '';
+          if (selected !== null) {
+            if (isRight) cls = 'opt-correct';
+            else if (isChosen) cls = 'opt-wrong';
+            else cls = 'opt-dim';
+          }
+          return (
+            <button
+              key={item.origIdx}
+              id={`spatial-opt-${bi}`}
+              type="button"
+              className={`quiz-option-btn ${cls}`}
+              disabled={selected !== null}
+              onClick={() => handleChoose(item.origIdx)}
+            >
+              <span className="option-badge">{['A', 'B', 'C', 'D'][bi]}</span>
+              <span className="option-text">{item.text}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {showHint && <div className="hint-bubble">💡 {puzzle.hint}</div>}
+      {selected !== null && (
+        <div className={`tm-feedback ${selected === puzzle.correctIndex ? 'correct' : 'wrong'}`}>
+          <span>{puzzle.explanation}</span>
+        </div>
+      )}
+
+      <div className="tm-action-row">
+        {selected === null ? (
+          <button type="button" className="btn-secondary-sm" onClick={() => setShowHint((h) => !h)}>
+            <HelpCircle size={17} /> Gợi ý
+          </button>
+        ) : (
+          <button id="btn-tm-next" type="button" className="btn-primary" onClick={handleNext}>
+            {idx + 1 >= SPATIAL_SHADOW_PUZZLES.length ? 'Hoàn thành & Nhận thưởng 🎉' : 'Câu tiếp theo'}{' '}
+            <ArrowRight size={18} />
+          </button>
+        )}
+      </div>
     </div>
   );
 };

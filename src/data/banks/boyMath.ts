@@ -436,6 +436,165 @@ export function getBoyMathBank(): QuizQuestion[] {
     });
   }
 
+  // 11. HSG & TIMO Lớp 3 Chuyên Sâu (64 unique questions with Bilingual EN prompts!)
+  // 11A. Bài toán Trồng Cây (Tree-Planting: 2 ends, closed circle, neither end — 16 questions)
+  for (let i = 0; i < 16; i++) {
+    const gap = [3, 4, 5, 6][i % 4];
+    const intervals = 5 + (i % 8); // 5..12 intervals
+    const length = gap * intervals;
+    const mode = i % 3;
+    if (mode === 0) {
+      const ans = intervals + 1;
+      const o = makeNumericOptions(ans, 4, 3, 40, ' cây');
+      bank.push({
+        id: `bm-hsg-tree-${seq++}`,
+        subject: 'math',
+        sourceTag: 'Toán HSG / TIMO • Trồng cây',
+        prompt: `Dọc một con đường dài ${length} m, người ta trồng cây xanh cách đều nhau ${gap} m và CÓ trồng ở cả hai đầu đường. Hỏi trồng được tất cả bao nhiêu cây?`,
+        englishSpeech: `Along a ${length}-meter road, trees are planted every ${gap} meters at both ends. How many trees are planted in total?`,
+        options: o.options,
+        correctIndex: o.correctIndex,
+        hint: `Số khoảng cách = ${length} : ${gap} = ${intervals}. Trồng cả 2 đầu đường thì Số cây = Số khoảng + 1!`,
+        explanation: `Số khoảng là ${length} : ${gap} = ${intervals}. Vì trồng cả hai đầu nên có ${intervals} + 1 = ${ans} cây!`,
+      });
+    } else if (mode === 1) {
+      const ans = intervals;
+      const o = makeNumericOptions(ans, 4, 3, 40, ' cây');
+      bank.push({
+        id: `bm-hsg-tree-${seq++}`,
+        subject: 'math',
+        sourceTag: 'Toán HSG / TIMO • Trồng cây',
+        prompt: `Xung quanh một hồ nước hình tròn chu vi ${length} m, người ta trồng hoa cách đều nhau ${gap} m. Hỏi trồng được tất cả bao nhiêu khóm hoa?`,
+        englishSpeech: `Around a circular pond of perimeter ${length} meters, flowers are planted every ${gap} meters. How many flower bushes are planted?`,
+        options: o.options,
+        correctIndex: o.correctIndex,
+        hint: `Trồng khép kín quanh vòng tròn thì Số cây = đúng Số khoảng cách (${length} : ${gap})!`,
+        explanation: `Quanh vòng tròn khép kín: Số khóm hoa = ${length} : ${gap} = ${ans} cây!`,
+      });
+    } else {
+      const ans = intervals - 1;
+      const o = makeNumericOptions(ans, 4, 2, 40, ' cây');
+      bank.push({
+        id: `bm-hsg-tree-${seq++}`,
+        subject: 'math',
+        sourceTag: 'Toán HSG / TIMO • Trồng cây',
+        prompt: `Giữa hai tòa nhà cách nhau ${length} m, người ta trồng cây cách đều ${gap} m (KHÔNG trồng sát hai tòa nhà ở 2 đầu). Hỏi trồng được bao nhiêu cây?`,
+        englishSpeech: `Between two buildings ${length} meters apart, trees are planted every ${gap} meters, with no trees at either end. How many trees are planted?`,
+        options: o.options,
+        correctIndex: o.correctIndex,
+        hint: `Số khoảng cách = ${length} : ${gap} = ${intervals}. Không trồng 2 đầu thì Số cây = Số khoảng − 1!`,
+        explanation: `Số khoảng là ${intervals}. Không trồng 2 đầu nên có ${intervals} − 1 = ${ans} cây!`,
+      });
+    }
+  }
+
+  // 11B. Giả Thiết Tạm — Gà & Chó / Xe máy & Ô tô (16 questions)
+  for (let i = 0; i < 16; i++) {
+    const chickens = 3 + (i % 7); // 2 legs
+    const dogs = 2 + ((i * 2) % 6); // 4 legs
+    const totalHeads = chickens + dogs;
+    const totalLegs = chickens * 2 + dogs * 4;
+    const askDogs = i % 2 === 0;
+    const ans = askDogs ? dogs : chickens;
+    const unit = i < 8 ? (askDogs ? ' con chó' : ' con gà') : askDogs ? ' ô tô' : ' xe máy';
+    const o = makeNumericOptions(ans, 4, 1, 20, unit);
+    if (i < 8) {
+      bank.push({
+        id: `bm-hsg-assump-${seq++}`,
+        subject: 'math',
+        sourceTag: 'Toán HSG / TIMO • Giả thiết tạm',
+        prompt: `Trong vườn có tất cả ${totalHeads} con vừa gà (2 chân) vừa chó (4 chân). Đếm được tổng cộng ${totalLegs} cái chân. Hỏi có bao nhiêu ${askDogs ? 'con chó' : 'con gà'}?`,
+        englishSpeech: `There are ${totalHeads} chickens and dogs in total, with ${totalLegs} legs altogether. How many ${askDogs ? 'dogs' : 'chickens'} are there?`,
+        options: o.options,
+        correctIndex: o.correctIndex,
+        hint: `Giả sử cả ${totalHeads} con đều là gà thì chỉ có ${totalHeads * 2} chân (thiếu ${totalLegs - totalHeads * 2} chân). Mỗi con chó hơn con gà 2 chân!`,
+        explanation: `Số chó = (${totalLegs} − ${totalHeads} × 2) : 2 = ${dogs} con; Số gà = ${totalHeads} − ${dogs} = ${chickens} con!`,
+      });
+    } else {
+      bank.push({
+        id: `bm-hsg-assump-${seq++}`,
+        subject: 'math',
+        sourceTag: 'Toán HSG / TIMO • Giả thiết tạm',
+        prompt: `Bãi đỗ xe có ${totalHeads} chiếc gồm xe máy (2 bánh) và ô tô (4 bánh), tổng cộng có ${totalLegs} bánh xe. Hỏi có bao nhiêu chiếc ${askDogs ? 'ô tô' : 'xe máy'}?`,
+        englishSpeech: `A parking lot has ${totalHeads} motorbikes (2 wheels) and cars (4 wheels) with ${totalLegs} wheels in total. How many ${askDogs ? 'cars' : 'motorbikes'} are there?`,
+        options: o.options,
+        correctIndex: o.correctIndex,
+        hint: `Giả sử cả ${totalHeads} xe đều là xe máy thì có ${totalHeads * 2} bánh. Số bánh dư ra chia 2 chính là số ô tô!`,
+        explanation: `Số ô tô = (${totalLegs} − ${totalHeads * 2}) : 2 = ${dogs} chiếc; Số xe máy = ${totalHeads} − ${dogs} = ${chickens} chiếc!`,
+      });
+    }
+  }
+
+  // 11C. Dãy Lặp Chu Kỳ — Tìm phần tử thứ N (16 questions)
+  const CYCLE_SETS = [
+    { items: ['🔴 Đỏ', '🟡 Vàng', '🔵 Xanh'], label: '🔴 Đỏ, 🟡 Vàng, 🔵 Xanh' },
+    { items: ['⭐ Sao', '🌙 Trăng', '☀️ Mặt Trời', '☁️ Mây'], label: '⭐ Sao, 🌙 Trăng, ☀️ Mặt Trời, ☁️ Mây' },
+    { items: ['🚀 Tên lửa', '🛸 Đĩa bay', '🪐 Hành tinh', '☄️ Sao chổi'], label: '🚀 Tên lửa, 🛸 Đĩa bay, 🪐 Hành tinh, ☄️ Sao chổi' },
+    { items: ['🟢 Lá', '🟡 Vàng', '🔴 Đỏ', '🟣 Tím', '🔵 Biển'], label: '🟢 Lá, 🟡 Vàng, 🔴 Đỏ, 🟣 Tím, 🔵 Biển' },
+  ];
+  for (let i = 0; i < 16; i++) {
+    const cs = CYCLE_SETS[i % CYCLE_SETS.length];
+    const len = cs.items.length;
+    const nPos = 17 + i * 3; // 17..62
+    const rem = nPos % len;
+    const ansIdx = rem === 0 ? len - 1 : rem - 1;
+    const ans = cs.items[ansIdx];
+    const fakes = cs.items.filter((x) => x !== ans);
+    while (fakes.length < 3) fakes.push('⚫ Đen');
+    const opts = shuffle([ans, ...fakes.slice(0, 3)]);
+    bank.push({
+      id: `bm-hsg-cyc-${seq++}`,
+      subject: 'math',
+      sourceTag: 'Toán HSG / TIMO • Chu kỳ lặp',
+      prompt: `Một dãy đèn lặp lại theo chu kỳ ${len} hình: ${cs.label}, ... Hỏi hình thứ ${nPos} trong dãy là hình nào?`,
+      englishSpeech: `A pattern repeats every ${len} symbols: ${cs.label}. What is the ${nPos}th symbol in the pattern?`,
+      options: opts,
+      correctIndex: opts.indexOf(ans),
+      hint: `Lấy ${nPos} chia cho chu kỳ ${len}: ${nPos} : ${len} = ${Math.floor(nPos / len)} dư ${rem} (nếu dư 0 thì là hình cuối chu kỳ)!`,
+      explanation: `${nPos} : ${len} = ${Math.floor(nPos / len)} dư ${rem} → phần tử thứ ${rem === 0 ? len : rem} trong chu kỳ là ${ans}!`,
+    });
+  }
+
+  // 11D. Nguyên Lý Dirichlet / Trường Hợp Xấu Nhất (16 questions)
+  for (let i = 0; i < 16; i++) {
+    const red = 4 + (i % 5);
+    const blue = 5 + ((i + 1) % 5);
+    const yellow = 3 + ((i + 2) % 4);
+    const mode = i % 2;
+    if (mode === 0) {
+      // Guarantee 2 balls of the SAME color from 3 colors -> worst case 1 of each + 1 = 4 (or k colors -> k+1)
+      const colorsCount = 3 + (i % 3); // 3, 4, or 5 colors
+      const ans = colorsCount + 1;
+      const o = makeNumericOptions(ans, 3, 2, 12, ' viên bi');
+      bank.push({
+        id: `bm-hsg-dir-${seq++}`,
+        subject: 'math',
+        sourceTag: 'Toán HSG / TIMO • Trường hợp xấu nhất',
+        prompt: `Trong hộp tối có các viên bi gồm ${colorsCount} màu khác nhau (mỗi màu có 5 viên). Không nhìn vào hộp, phải lấy ra ÍT NHẤT bao nhiêu viên bi để CHẮC CHẮN có 2 viên CÙNG MÀU?`,
+        englishSpeech: `A dark box has marbles in ${colorsCount} different colors (5 of each). Without looking, at least how many marbles must you draw to be sure to get 2 of the same color?`,
+        options: o.options,
+        correctIndex: o.correctIndex,
+        hint: `Trường hợp xui nhất: ${colorsCount} lần đầu mỗi lần bốc ra 1 màu khác nhau. Chỉ cần bốc thêm đúng 1 viên nữa là chắc chắn trùng màu!`,
+        explanation: `Trường hợp xấu nhất lấy ${colorsCount} viên khác màu nhau → cần ít nhất ${colorsCount} + 1 = ${ans} viên bi!`,
+      });
+    } else {
+      // Guarantee at least 1 RED marble from red, blue, yellow
+      const ans = blue + yellow + 1;
+      const o = makeNumericOptions(ans, 4, 4, 25, ' viên bi');
+      bank.push({
+        id: `bm-hsg-dir-${seq++}`,
+        subject: 'math',
+        sourceTag: 'Toán HSG / TIMO • Trường hợp xấu nhất',
+        prompt: `Trong túi tối có ${red} bi đỏ, ${blue} bi xanh và ${yellow} bi vàng. Không nhìn vào túi, cần lấy ÍT NHẤT bao nhiêu viên để CHẮC CHẮN có ít nhất 1 viên bi ĐỎ?`,
+        englishSpeech: `A dark bag has ${red} red, ${blue} blue, and ${yellow} yellow marbles. At least how many marbles must you draw to be certain of getting 1 red marble?`,
+        options: o.options,
+        correctIndex: o.correctIndex,
+        hint: `Trường hợp xui nhất: ta bốc hết sạch bi xanh (${blue}) và bi vàng (${yellow}) mà vẫn chưa thấy bi đỏ, rồi bốc thêm 1 viên nữa!`,
+        explanation: `Xấu nhất lấy hết ${blue} bi xanh + ${yellow} bi vàng rồi thêm 1 viên đỏ → ${blue} + ${yellow} + 1 = ${ans} viên bi!`,
+      });
+    }
+  }
+
   cachedBank = bank;
   return bank;
 }

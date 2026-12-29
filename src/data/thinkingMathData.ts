@@ -1,6 +1,9 @@
 export type ThinkingModuleId =
   // 5yo Pre-Primary (age6)
   | 'tenframe'
+  | 'hidebox'
+  | 'numhouse'
+  | 'spatial'
   | 'sudoku4'
   | 'symmetry'
   | 'maze'
@@ -30,6 +33,33 @@ export const THINKING_MODULES: ThinkingModuleMeta[] = [
     badge: 'Singapore CPA • 1–10',
     description: 'Chạm đặt hoặc lấy bớt hình vào Khung 10 ô để hiểu bản chất cộng trừ & tách gộp số!',
     accentClass: 'tm-pink',
+  },
+  {
+    id: 'hidebox',
+    track: 'age6',
+    emoji: '📦',
+    title: 'Mấy Bạn Đang Trốn?',
+    badge: 'Trốn tìm • Bản chất trừ',
+    description: 'Nhìn tổng số bạn và số bạn ngoài sân → đoán xem mấy bạn đang trốn trong chiếc hộp bí mật!',
+    accentClass: 'tm-amber',
+  },
+  {
+    id: 'numhouse',
+    track: 'age6',
+    emoji: '🏠',
+    title: 'Ngôi Nhà Số (3 → 10)',
+    badge: 'Thuộc cặp tách–gộp',
+    description: 'Thắp sáng từng tầng của Ngôi Nhà Số bằng cách điền số bạn thân còn thiếu trong mỗi cặp!',
+    accentClass: 'tm-pink',
+  },
+  {
+    id: 'spatial',
+    track: 'age6',
+    emoji: '🧭',
+    title: 'Ghép Bóng Mờ & Vị Trí',
+    badge: 'Tinh mắt • Trái–Phải',
+    description: 'Tìm hình đúng với bóng đen bí ẩn và nhận biết vị trí Trái–Phải, Trên–Dưới, Trong–Ngoài!',
+    accentClass: 'tm-teal',
   },
   {
     id: 'sudoku4',
@@ -1238,5 +1268,225 @@ export const PYRAMID_MAGIC_PUZZLES: PyramidPuzzle[] = [
       [6, 8, 7, null],
     ],
     hint: 'Đỉnh: 64 - 35 = 29 → Tầng 3 giữa: 29 - 14 = 15 → Đáy phải: 20 - 7 = 13!',
+  },
+];
+
+
+// ============================================================================
+// 9. AGE 5 (iMath): "MẤY BẠN ĐANG TRỐN?" — HIDE-AND-SEEK NUMBER BONDS (3..10)
+// ============================================================================
+export interface HideBoxPuzzle {
+  id: string;
+  emoji: string;
+  friendName: string;
+  total: number;
+  outside: number;
+  hidden: number;
+  hint: string;
+}
+
+export const HIDE_BOX_PUZZLES: HideBoxPuzzle[] = [
+  { id: 'hb-1', emoji: '🐥', friendName: 'chú vịt con', total: 4, outside: 1, hidden: 3, hint: 'Đếm tiếp từ 1 lên đến 4: 2, 3, 4 (3 chú đang trốn)!' },
+  { id: 'hb-2', emoji: '🐰', friendName: 'bạn thỏ trắng', total: 5, outside: 2, hidden: 3, hint: '5 gồm 2 ở ngoài và mấy ở trong hộp nhỉ? 2 + 3 = 5!' },
+  { id: 'hb-3', emoji: '🐱', friendName: 'chú mèo con', total: 6, outside: 4, hidden: 2, hint: 'Đếm thêm từ 4 lên 6: 5, 6 (2 chú mèo đang trốn)!' },
+  { id: 'hb-4', emoji: '🦋', friendName: 'chú bướm xinh', total: 7, outside: 3, hidden: 4, hint: 'Đếm tiếp từ 3 đến 7: 4, 5, 6, 7 (4 chú bướm)!' },
+  { id: 'hb-5', emoji: '🍓', friendName: 'quả dâu tây', total: 8, outside: 5, hidden: 3, hint: 'Có 5 quả bên ngoài, thêm 3 quả nữa thành 8 quả!' },
+  { id: 'hb-6', emoji: '⭐', friendName: 'ngôi sao vàng', total: 9, outside: 4, hidden: 5, hint: 'Đếm tiếp từ 4 lên 9: 5, 6, 7, 8, 9 (5 ngôi sao)!' },
+  { id: 'hb-7', emoji: '🧁', friendName: 'chiếc bánh kem', total: 10, outside: 6, hidden: 4, hint: 'Bạn thân của 6 làm tròn 10 là số 4 (6 + 4 = 10)!' },
+  { id: 'hb-8', emoji: '🐻', friendName: 'chú gấu bông', total: 10, outside: 3, hidden: 7, hint: 'Bạn thân của 3 làm tròn 10 là số 7 (3 + 7 = 10)!' },
+];
+
+// ============================================================================
+// 10. AGE 5 (iMath): "NGÔI NHÀ SỐ" — NUMBER HOUSES (4..10)
+// ============================================================================
+export interface NumberHousePuzzle {
+  id: string;
+  whole: number;
+  roofEmoji: string;
+  roofColor: string;
+  /** Each floor has [left, right] where one is null (blank for child to fill) */
+  floors: Array<{ left: number | null; right: number | null; answer: number }>;
+}
+
+export const NUMBER_HOUSE_PUZZLES: NumberHousePuzzle[] = [
+  {
+    id: 'nh-4',
+    whole: 4,
+    roofEmoji: '🌸',
+    roofColor: '#ec4899',
+    floors: [
+      { left: 1, right: null, answer: 3 },
+      { left: 2, right: null, answer: 2 },
+      { left: null, right: 1, answer: 3 },
+    ],
+  },
+  {
+    id: 'nh-5',
+    whole: 5,
+    roofEmoji: '🍓',
+    roofColor: '#f43f5e',
+    floors: [
+      { left: 1, right: null, answer: 4 },
+      { left: 2, right: null, answer: 3 },
+      { left: null, right: 2, answer: 3 },
+    ],
+  },
+  {
+    id: 'nh-6',
+    whole: 6,
+    roofEmoji: '🦋',
+    roofColor: '#a855f7',
+    floors: [
+      { left: 2, right: null, answer: 4 },
+      { left: 3, right: null, answer: 3 },
+      { left: null, right: 1, answer: 5 },
+    ],
+  },
+  {
+    id: 'nh-7',
+    whole: 7,
+    roofEmoji: '⭐',
+    roofColor: '#f59e0b',
+    floors: [
+      { left: 2, right: null, answer: 5 },
+      { left: 3, right: null, answer: 4 },
+      { left: null, right: 6, answer: 1 },
+    ],
+  },
+  {
+    id: 'nh-8',
+    whole: 8,
+    roofEmoji: '🎀',
+    roofColor: '#06b6d4',
+    floors: [
+      { left: 4, right: null, answer: 4 },
+      { left: 5, right: null, answer: 3 },
+      { left: null, right: 2, answer: 6 },
+    ],
+  },
+  {
+    id: 'nh-10',
+    whole: 10,
+    roofEmoji: '👑',
+    roofColor: '#10b981',
+    floors: [
+      { left: 5, right: null, answer: 5 },
+      { left: 7, right: null, answer: 3 },
+      { left: null, right: 4, answer: 6 },
+    ],
+  },
+];
+
+// ============================================================================
+// 11. AGE 5 (iMath): SHADOW MATCHING & SPATIAL POSITION (GHÉP BÓNG & VỊ TRÍ)
+// ============================================================================
+export interface SpatialShadowPuzzle {
+  id: string;
+  kind: 'shadow' | 'position';
+  prompt: string;
+  speechText: string;
+  // For shadow: target emoji shown as black silhouette
+  shadowEmoji?: string;
+  // For position: 3-cell horizontal or vertical scene
+  sceneLayout?: 'row' | 'col';
+  sceneCells?: string[];
+  options: string[];
+  correctIndex: number;
+  hint: string;
+  explanation: string;
+}
+
+export const SPATIAL_SHADOW_PUZZLES: SpatialShadowPuzzle[] = [
+  {
+    id: 'sp-1',
+    kind: 'shadow',
+    prompt: 'Bóng đen bí ẩn này là của bạn nào nhỉ?',
+    speechText: 'Con nhìn thật tinh xem bóng đen bí ẩn này là của bạn nào nhé!',
+    shadowEmoji: '🦋',
+    options: ['🦋 Con bướm', '🍎 Quả táo', '🚗 Ô tô', '⭐ Ngôi sao'],
+    correctIndex: 0,
+    hint: 'Nhìn đôi cánh xinh xắn dang rộng hai bên kìa!',
+    explanation: 'Đúng rồi! Đó chính là bóng của bạn 🦋 Con bướm!',
+  },
+  {
+    id: 'sp-2',
+    kind: 'position',
+    prompt: 'Con Mèo 🐱 đang đứng ở BÊN TRÁI hay BÊN PHẢI hộp quà 🎁?',
+    speechText: 'Con nhìn hình xem bạn Mèo đang đứng ở bên trái hay bên phải hộp quà nhé!',
+    sceneLayout: 'row',
+    sceneCells: ['🐱', '🎁', ''],
+    options: ['⬅️ Bên trái hộp quà', '➡️ Bên phải hộp quà', '⬆️ Ở trên hộp quà'],
+    correctIndex: 0,
+    hint: 'Đưa tay trái của con ra so sánh — bạn Mèo ở cùng phía tay trái!',
+    explanation: 'Chuẩn luôn! Bạn Mèo 🐱 đứng ở BÊN TRÁI hộp quà 🎁!',
+  },
+  {
+    id: 'sp-3',
+    kind: 'shadow',
+    prompt: 'Tìm hình khớp y hệt với chiếc bóng đen này nhé!',
+    speechText: 'Con tìm hình khớp y hệt với chiếc bóng đen trên màn hình nhé!',
+    shadowEmoji: '🐘',
+    options: ['🐘 Con voi', '🐰 Con thỏ', '🐦 Con chim', '🐟 Con cá'],
+    correctIndex: 0,
+    hint: 'Bạn này có chiếc vòi dài và đôi tai to thật to!',
+    explanation: 'Chính xác! Đó là chiếc bóng của chú 🐘 Con voi!',
+  },
+  {
+    id: 'sp-4',
+    kind: 'position',
+    prompt: 'Bạn nào đang đứng Ở GIỮA?',
+    speechText: 'Trong ba hình hàng ngang, bạn nào đang đứng ở giữa nhỉ?',
+    sceneLayout: 'row',
+    sceneCells: ['🐶', '🐰', '🐱'],
+    options: ['🐰 Bạn Thỏ', '🐶 Bạn Chó', '🐱 Bạn Mèo'],
+    correctIndex: 0,
+    hint: 'Ở giữa là vị trí nằm kẹp giữa bạn Chó và bạn Mèo!',
+    explanation: 'Giỏi lắm! Bạn 🐰 Thỏ đang đứng ngay Ở GIỮA!',
+  },
+  {
+    id: 'sp-5',
+    kind: 'position',
+    prompt: 'Ngôi sao ⭐ đang nằm Ở TRÊN hay Ở DƯỚI đám mây ☁️?',
+    speechText: 'Ngôi sao đang nằm ở trên hay ở dưới đám mây nhỉ?',
+    sceneLayout: 'col',
+    sceneCells: ['⭐', '☁️'],
+    options: ['⬆️ Ở trên đám mây', '⬇️ Ở dưới đám mây', '⬅️ Bên trái đám mây'],
+    correctIndex: 0,
+    hint: 'Ngôi sao nằm ở phía cao hơn đám mây!',
+    explanation: 'Đúng rồi! Ngôi sao ⭐ ở PHÍA TRÊN đám mây ☁️!',
+  },
+  {
+    id: 'sp-6',
+    kind: 'shadow',
+    prompt: 'Chiếc bóng bí ẩn này thuộc về đồ vật nào?',
+    speechText: 'Chiếc bóng đen bí ẩn này thuộc về đồ vật nào nhỉ?',
+    shadowEmoji: '👑',
+    options: ['👑 Vương miện', '🎈 Bóng bay', '🍌 Quả chuối', '🚲 Xe đạp'],
+    correctIndex: 0,
+    hint: 'Có ba chóp nhọn xinh xắn đội trên đầu Công Chúa đấy!',
+    explanation: 'Tuyệt vời! Đó là chiếc 👑 Vương miện công chúa!',
+  },
+  {
+    id: 'sp-7',
+    kind: 'position',
+    prompt: 'Quả dâu tây 🍓 đang ở BÊN PHẢI hay BÊN TRÁI chiếc bánh 🎂?',
+    speechText: 'Quả dâu tây đang ở bên phải hay bên trái chiếc bánh kem nhé!',
+    sceneLayout: 'row',
+    sceneCells: ['', '🎂', '🍓'],
+    options: ['➡️ Bên phải chiếc bánh', '⬅️ Bên trái chiếc bánh', '⬇️ Ở dưới chiếc bánh'],
+    correctIndex: 0,
+    hint: 'Quả dâu nằm về phía tay phải (tay cầm bút của đa số các bạn)!',
+    explanation: 'Chính xác! Quả dâu tây 🍓 nằm ở BÊN PHẢI chiếc bánh 🎂!',
+  },
+  {
+    id: 'sp-8',
+    kind: 'shadow',
+    prompt: 'Tinh mắt tìm đúng bạn ứng với chiếc bóng đen này nào!',
+    speechText: 'Tinh mắt tìm đúng bạn ứng với chiếc bóng đen này nào!',
+    shadowEmoji: '🐢',
+    options: ['🐢 Con rùa', '🦒 Hươu cao cổ', '🍌 Quả chuối', '🌸 Bông hoa'],
+    correctIndex: 0,
+    hint: 'Bạn này có chiếc mai tròn cong trên lưng và 4 chân nhỏ xíu!',
+    explanation: 'Siêu tinh mắt! Đó là bóng của bạn 🐢 Con rùa!',
   },
 ];

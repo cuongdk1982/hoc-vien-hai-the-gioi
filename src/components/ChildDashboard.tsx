@@ -954,7 +954,7 @@ export const ChildDashboard: React.FC<ChildDashboardProps> = ({
             <button
               id="btn-studio-folk-games"
               className={`studio-feature-card card-accent-gold ${isCreativeLocked ? 'studio-locked' : ''}`}
-              onClick={() => handleStudioClick('folk-games', 'Cờ Ca Rô 13×13 & Ô Ăn Quan')}
+              onClick={() => handleStudioClick('folk-games', 'Cờ Ca Rô, Ô Ăn Quan & Cờ Vua')}
             >
               {isCreativeLocked && (
                 <div className="studio-lock-chip">
@@ -965,9 +965,9 @@ export const ChildDashboard: React.FC<ChildDashboardProps> = ({
                 {isCreativeLocked ? <Lock size={32} /> : <Trophy size={34} />}
               </div>
               <div className="studio-feature-body">
-                <h3>🏮 Cờ Ca Rô 13×13 &amp; 💎 Ô Ăn Quan</h3>
+                <h3>🏮 Cờ Ca Rô, Ô Ăn Quan &amp; ♟️ Cờ Vua</h3>
                 <p>
-                  Cờ Ca Rô trí tuệ &amp; Ô Ăn Quan dân gian — chơi 2 anh em trên 1 máy hoặc đấu với Máy AI thông minh!
+                  Cờ Ca Rô 13×13, Ô Ăn Quan dân gian (đấu Máy/2 người) &amp; Cờ Vua nhập môn 6 quân + 8 thế chiếu bí 1 nước!
                 </p>
               </div>
               <span className="studio-cta">

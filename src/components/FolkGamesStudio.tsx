@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { ArrowLeft, Bot, RotateCcw, Trophy, Users } from 'lucide-react';
 import { ChildProfile } from '../types';
 import { playClick, playCorrect, playFanfare, playWrong } from '../utils/sound';
+import { ChessMiniStudio } from './ChessMiniStudio';
 
 interface FolkGamesStudioProps {
   child: ChildProfile;
@@ -9,7 +10,7 @@ interface FolkGamesStudioProps {
   onBack: () => void;
 }
 
-type FolkTab = 'caro' | 'oanquan';
+type FolkTab = 'caro' | 'oanquan' | 'chess';
 type PlayVs = 'ai' | 'pvp';
 
 // ============================================================================
@@ -419,7 +420,21 @@ export const FolkGamesStudio: React.FC<FolkGamesStudioProps> = ({
           >
             💎 Ô Ăn Quan Dân Gian
           </button>
+          <button
+            id="tab-folk-chess"
+            type="button"
+            className={`plab-tab ${tab === 'chess' ? 'active' : ''}`}
+            onClick={() => {
+              playClick(soundEnabled);
+              setTab('chess');
+            }}
+          >
+            ♟️ Cờ Vua Nhập Môn
+          </button>
         </div>
+
+        {/* === TAB 3: CHESS MINI STUDIO === */}
+        {tab === 'chess' && <ChessMiniStudio soundEnabled={soundEnabled} />}
 
         {/* === TAB 1: CARO 13x13 === */}
         {tab === 'caro' && (

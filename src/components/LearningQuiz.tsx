@@ -23,6 +23,10 @@ import {
   getChildTotalCorrect,
   getUnlockedCreativeTier,
 } from '../data/defaultState';
+import {
+  buildBilingualMathOverlay,
+  buildThreeLayerScaffold,
+} from '../data/bilingualMathHelper';
 import { getGirlBank, getGirlQuestions, getGirlWeeklyExam } from '../data/questionsGirl';
 import { getBoyBank, getBoyQuestions, getBoyWeeklyExam } from '../data/questionsBoy';
 import { ClockSvg } from './ClockSvg';
@@ -85,6 +89,8 @@ function isAdvancedQuestion(q: QuizQuestion): boolean {
   const tag = (q.sourceTag || '').toLowerCase();
   const pr = q.prompt.toLowerCase();
   return (
+    tag.includes('hsg') ||
+    tag.includes('timo') ||
     tag.includes('tư duy') ||
     tag.includes('vận dụng') ||
     tag.includes('tìm x') ||
@@ -197,6 +203,9 @@ export const LearningQuiz: React.FC<LearningQuizProps> = ({
   const [showHint, setShowHint] = useState(false);
   const [finished, setFinished] = useState(false);
   const [results, setResults] = useState<QuizAnswerResult[]>([]);
+  const [bilingualTimo, setBilingualTimo] = useState(false);
+  const [showThreeLayer, setShowThreeLayer] = useState(false);
+  const [confusedChip, setConfusedChip] = useState<'ask' | 'start' | 'rule' | null>(null);
 
   // Anti-guessing cooldown
   const [cooldownSec, setCooldownSec] = useState(0);
@@ -412,6 +421,8 @@ export const LearningQuiz: React.FC<LearningQuizProps> = ({
       setIndex((i) => i + 1);
       setSelected(null);
       setShowHint(false);
+      setShowThreeLayer(false);
+      setConfusedChip(null);
       setGateY(0);
       raceTriggeredRef.current = false;
     }
@@ -633,12 +644,27 @@ export const LearningQuiz: React.FC<LearningQuizProps> = ({
             <span>
               {playMode === 'memory'
                 ? `Đã ghép ${matchedPairs.length}/${Math.min(6, questions.length)} cặp`
-                : `Câu ${index + 1}/${questions.length} • Đúng ${correctCount}`}
+                : child.ageTrack === 'age6'
+                  ? `Câu ${index + 1}/${questions.length}`
+                  : `Câu ${index + 1}/${questions.length} • Đúng ${correctCount}`}
             </span>
           </div>
-          <div className="progress-track">
-            <div className="progress-fill" style={{ width: `${progressPct}%` }} />
-          </div>
+          {child.ageTrack === 'age6' ? (
+            <div className="smiling-stars-bar compact" aria-label="Thanh ngôi sao cười">
+              {Array.from({ length: 8 }, (_, si) => {
+                const litCount = Math.round((progressPct / 100) * 8);
+                return (
+                  <span key={si} className={`sm-star ${si < litCount ? 'lit' : ''}`}>
+                    {si < litCount ? '🌟' : '⭐'}
+                  </span>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="progress-track">
+              <div className="progress-fill" style={{ width: `${progressPct}%` }} />
+            </div>
+          )}
         </div>
 
         <div className="combo-pill">
@@ -712,9 +738,22 @@ export const LearningQuiz: React.FC<LearningQuizProps> = ({
                   setSelected(null);
                 }}
               >
-                Nâng cao
+                Nâng cao (HSG/TIMO)
               </button>
             </div>
+          )}
+
+          {child.ageTrack === 'grade3' && subject === 'math' && (
+            <button
+              id="btn-toggle-timo-bilingual"
+              className={`mode-pill-btn ${bilingualTimo ? 'active' : ''}`}
+              onClick={() => {
+                playClick(soundEnabled);
+                setBilingualTimo((b) => !b);
+              }}
+            >
+              🌐 {bilingualTimo ? 'Đang bật Song ngữ TIMO' : 'Song ngữ Anh–Việt (TIMO)'}
+            </button>
           )}
 
           <button
@@ -822,6 +861,32 @@ export const LearningQuiz: React.FC<LearningQuizProps> = ({
                 )}
               </div>
             </div>
+
+            {bilingualTimo && child.ageTrack === 'grade3' && subject === 'math' && (() => {
+              const bi = buildBilingualMathOverlay(current);
+              return (
+                <div className="timo-bilingual-box">
+                  <div className="timo-bi-top">
+                    <span>🌐 English (TIMO Bilingual):</span>
+                    <button
+                      type="button"
+                      className="btn-tool"
+                      onClick={() => speakText(bi.englishPrompt, 'en-US', true)}
+                    >
+                      <Volume2 size={14} /> Read aloud
+                    </button>
+                  </div>
+                  <p className="timo-bi-text">{bi.englishPrompt}</p>
+                  <div className="timo-terms-row">
+                    {bi.matchedTerms.map((t, ti) => (
+                      <span key={ti} className="timo-term-chip">
+                        <strong>{t.en}</strong> = {t.vi}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              );
+            })()}
 
             {/* Visual helpers */}
             {(current.visualEmojis ||
@@ -1091,6 +1156,91 @@ export const LearningQuiz: React.FC<LearningQuizProps> = ({
                         : '💪 Gần đúng rồi, câu này đã lưu vào Sổ Tay Ôn Lại nhé!'}
                     </strong>
                     <p>{current.explanation}</p>
+
+                    {child.ageTrack === 'grade3' && (subject === 'math' || subject === 'logic') && (() => {
+                      const sc = buildThreeLayerScaffold(current);
+                      return (
+                        <div className="imath-coach-wrap">
+                          <div className="imath-coach-btns">
+                            <button
+                              id="btn-coach-3layer"
+                              type="button"
+                              className={`coach-chip-btn ${showThreeLayer ? 'active' : ''}`}
+                              onClick={() => {
+                                playClick(soundEnabled);
+                                setShowThreeLayer((v) => !v);
+                              }}
+                            >
+                              📋 {showThreeLayer ? 'Ẩn lời giải 3 bước' : 'Xem giải bài 3 tầng (Tóm tắt → Bước giải → Ghi nhớ)'}
+                            </button>
+                            <button
+                              id="btn-coach-confused"
+                              type="button"
+                              className={`coach-chip-btn owl-btn ${confusedChip ? 'active' : ''}`}
+                              onClick={() => {
+                                playClick(soundEnabled);
+                                setConfusedChip((c) => (c ? null : 'ask'));
+                              }}
+                            >
+                              🦉 Con vẫn chưa hiểu?
+                            </button>
+                          </div>
+
+                          {showThreeLayer && (
+                            <div className="coach-3layer-box">
+                              <div><strong>📋 Tóm tắt:</strong> {sc.summary}</div>
+                              <div>
+                                <strong>✏️ Các bước giải:</strong>
+                                <ul className="coach-steps-ul">
+                                  {sc.steps.map((s, si) => (
+                                    <li key={si}>{s}</li>
+                                  ))}
+                                </ul>
+                              </div>
+                              <div className="coach-rule-pill">
+                                <strong>📘 Em cần nhớ:</strong> {sc.rememberRule}
+                              </div>
+                            </div>
+                          )}
+
+                          {confusedChip && (
+                            <div className="owl-confused-box">
+                              <div className="owl-chip-row">
+                                <button
+                                  type="button"
+                                  className={`mini-chip-btn ${confusedChip === 'ask' ? 'active' : ''}`}
+                                  onClick={() => setConfusedChip('ask')}
+                                >
+                                  ❓ Đề bài hỏi gì?
+                                </button>
+                                <button
+                                  type="button"
+                                  className={`mini-chip-btn ${confusedChip === 'start' ? 'active' : ''}`}
+                                  onClick={() => setConfusedChip('start')}
+                                >
+                                  🧭 Bắt đầu từ đâu?
+                                </button>
+                                <button
+                                  type="button"
+                                  className={`mini-chip-btn ${confusedChip === 'rule' ? 'active' : ''}`}
+                                  onClick={() => setConfusedChip('rule')}
+                                >
+                                  📘 Quy tắc cần nhớ?
+                                </button>
+                              </div>
+                              <p className="owl-answer-text">
+                                🦉{' '}
+                                {confusedChip === 'ask'
+                                  ? `Trọng tâm cần tìm: ${sc.whatIsAsked}`
+                                  : confusedChip === 'start'
+                                    ? `Bước đầu tiên con cần làm: ${sc.whereToStart}`
+                                    : `Bí kíp áp dụng cho mọi bài cùng dạng: ${sc.rememberRule}`}
+                              </p>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })()}
                   </div>
                   <button
                     id="btn-quiz-next"

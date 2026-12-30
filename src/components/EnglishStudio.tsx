@@ -23,6 +23,7 @@ import {
   PhonicsSightWordsTab,
   SentenceBuilderTab,
 } from './EnglishUpgradesTabs';
+import { FlashcardStudioTab, VocabGardenGamesTab } from './FlashcardGardenTabs';
 import { playClick, playCorrect, playFanfare, playWrong, speakText, stopSpeaking } from '../utils/sound';
 
 interface EnglishStudioProps {
@@ -30,6 +31,8 @@ interface EnglishStudioProps {
   soundEnabled: boolean;
   onBack: () => void;
   onAwardLearning: (correct: number, total: number, earned: number, label: string) => void;
+  onToggleSaveWord?: (word: string) => void;
+  onEarnVocabXp?: (xp: number) => void;
 }
 
 export const EnglishStudio: React.FC<EnglishStudioProps> = ({
@@ -37,11 +40,15 @@ export const EnglishStudio: React.FC<EnglishStudioProps> = ({
   soundEnabled,
   onBack,
   onAwardLearning,
+  onToggleSaveWord,
+  onEarnVocabXp,
 }) => {
   const isSpace = child.theme === 'space';
   const currencyEmoji = isSpace ? '💎' : '⭐';
 
-  const [tab, setTab] = useState<'phonics' | 'builder' | 'comics' | 'reflex' | 'ipa' | 'family'>('phonics');
+  const [tab, setTab] = useState<
+    'flashcards' | 'garden' | 'phonics' | 'builder' | 'comics' | 'reflex' | 'ipa' | 'family'
+  >('flashcards');
 
   // Comics state
   const [activeComic, setActiveComic] = useState<BilingualComic | null>(null);
@@ -162,6 +169,7 @@ export const EnglishStudio: React.FC<EnglishStudioProps> = ({
   };
 
   const selectedIpaMeta = IPA_ARTICULATION_MAP[selectedIpa.symbol];
+  const savedFlashcards = child.savedFlashcards || [];
 
   return (
     <div className={`studio-shell ${isSpace ? 'theme-space' : 'theme-princess'}`}>
@@ -177,7 +185,7 @@ export const EnglishStudio: React.FC<EnglishStudioProps> = ({
           <ArrowLeft size={20} />
           <span>Quay lại</span>
         </button>
-        <h2>🗣️ Góc Tiếng Anh Chuẩn (Phonics, Ghép Câu, IPA &amp; Học Cùng Con)</h2>
+        <h2>🗣️ Góc Tiếng Anh Chuẩn (Flashcard, Vườn Từ, Phonics &amp; IPA)</h2>
         <div className="metric-pill highlight-currency">
           <span>{currencyEmoji}</span>
           <strong>{child.currency}</strong>
@@ -185,6 +193,26 @@ export const EnglishStudio: React.FC<EnglishStudioProps> = ({
       </header>
 
       <div className="lab-tabs-bar">
+        <button
+          id="en-tab-flashcards"
+          className={`mode-pill-btn ${tab === 'flashcards' ? 'active' : ''}`}
+          onClick={() => {
+            playClick(soundEnabled);
+            setTab('flashcards');
+          }}
+        >
+          🃏 Thẻ Lật Flashcard
+        </button>
+        <button
+          id="en-tab-garden"
+          className={`mode-pill-btn ${tab === 'garden' ? 'active' : ''}`}
+          onClick={() => {
+            playClick(soundEnabled);
+            setTab('garden');
+          }}
+        >
+          🌸 Vườn Từ &amp; Game
+        </button>
         <button
           id="en-tab-phonics"
           className={`mode-pill-btn ${tab === 'phonics' ? 'active' : ''}`}
@@ -247,9 +275,34 @@ export const EnglishStudio: React.FC<EnglishStudioProps> = ({
         </button>
       </div>
 
+      {/* FORUMFLASH GROUP 1: SMART 3D FLASHCARDS */}
+      {tab === 'flashcards' && (
+        <FlashcardStudioTab
+          child={child}
+          soundEnabled={soundEnabled}
+          onToggleSaveWord={(w) => onToggleSaveWord?.(w)}
+          onEarnVocabXp={(xp) => onEarnVocabXp?.(xp)}
+          onAwardLearning={onAwardLearning}
+        />
+      )}
+
+      {/* FORUMFLASH GROUP 2: 3 VOCAB GAMES + PROGRESS TREE */}
+      {tab === 'garden' && (
+        <VocabGardenGamesTab
+          child={child}
+          soundEnabled={soundEnabled}
+          onEarnVocabXp={(xp) => onEarnVocabXp?.(xp)}
+          onAwardLearning={onAwardLearning}
+        />
+      )}
+
       {/* NEW TAB A: PHONICS A-Z + CVC SOUND BOXES + 60 SIGHT WORDS */}
       {tab === 'phonics' && (
-        <PhonicsSightWordsTab child={child} soundEnabled={soundEnabled} />
+        <PhonicsSightWordsTab
+          child={child}
+          soundEnabled={soundEnabled}
+          onToggleSaveWord={onToggleSaveWord}
+        />
       )}
 
       {/* NEW TAB B: SENTENCE BUILDER */}
@@ -338,7 +391,26 @@ export const EnglishStudio: React.FC<EnglishStudioProps> = ({
 
               {tappedWord && (
                 <div className="tapped-word-banner">
-                  🔊 <strong>{tappedWord.word}</strong> = <span>{tappedWord.vi}</span>
+                  <span>
+                    🔊 <strong>{tappedWord.word}</strong> = <span>{tappedWord.vi}</span>
+                  </span>
+                  {onToggleSaveWord && (
+                    <button
+                      type="button"
+                      className="btn-tool"
+                      style={{ marginLeft: 10 }}
+                      onClick={() => {
+                        playClick(soundEnabled);
+                        onToggleSaveWord(tappedWord.word);
+                      }}
+                    >
+                      {savedFlashcards.some(
+                        (w) => w.toLowerCase() === tappedWord.word.toLowerCase()
+                      )
+                        ? '✅ Đã lưu vào Bộ Thẻ'
+                        : '⭐ Lưu vào Bộ Thẻ'}
+                    </button>
+                  )}
                 </div>
               )}
 

@@ -26,7 +26,8 @@ import { playClick, playCorrect, playFanfare, playWrong, speakText } from '../ut
 export const PhonicsSightWordsTab: React.FC<{
   child: ChildProfile;
   soundEnabled: boolean;
-}> = ({ child, soundEnabled }) => {
+  onToggleSaveWord?: (word: string) => void;
+}> = ({ child, soundEnabled, onToggleSaveWord }) => {
   const [sub, setSub] = useState<'abc' | 'cvc' | 'sight'>('abc');
 
   // 1A. Alphabet A-Z (Letter Name vs Phonics Sound)
@@ -52,6 +53,10 @@ export const PhonicsSightWordsTab: React.FC<{
   const [sightLevel, setSightLevel] = useState<1 | 2 | 3>(child.ageTrack === 'age6' ? 1 : 3);
   const [hideMeaning, setHideMeaning] = useState(false);
   const [activeSight, setActiveSight] = useState(SIGHT_WORDS_60[0]);
+  const savedList = child.savedFlashcards || [];
+  const isActiveSightSaved = savedList.some(
+    (w) => w.toLowerCase() === activeSight.word.toLowerCase()
+  );
 
   const filteredSights = useMemo(
     () => SIGHT_WORDS_60.filter((w) => w.level === sightLevel),
@@ -316,6 +321,18 @@ export const PhonicsSightWordsTab: React.FC<{
               >
                 🐢 Nghe chậm
               </button>
+              {onToggleSaveWord && (
+                <button
+                  type="button"
+                  className={`btn-secondary-sm ${isActiveSightSaved ? 'active-toggle' : ''}`}
+                  onClick={() => {
+                    playClick(soundEnabled);
+                    onToggleSaveWord(activeSight.word);
+                  }}
+                >
+                  {isActiveSightSaved ? '✅ Đã lưu thẻ' : '⭐ Lưu thẻ'}
+                </button>
+              )}
             </div>
           </div>
 

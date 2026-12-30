@@ -40,6 +40,7 @@ import {
   getChildTotalCorrect,
   getRequiredCorrectForTier,
   getUnlockedCreativeTier,
+  isStreakBroken,
 } from '../data/defaultState';
 import {
   AVATAR_HATS,
@@ -59,6 +60,7 @@ import { playClick, playFanfare, speakText } from '../utils/sound';
 
 interface ChildDashboardProps {
   child: ChildProfile;
+  allChildren: ChildProfile[];
   rewards: FamilyReward[];
   redemptions: RewardRedemption[];
   customQuestions: CustomQuestionItem[];
@@ -95,10 +97,12 @@ interface ChildDashboardProps {
   onSpinWheelResult: (seg: WheelSegment, unlockedHatId?: string) => void;
   onEquipHat: (hatId: string) => void;
   onBuyHat: (hatId: string, cost: number) => void;
+  onCompleteStreakRescue: () => void;
 }
 
 export const ChildDashboard: React.FC<ChildDashboardProps> = ({
   child,
+  allChildren,
   rewards,
   redemptions,
   customQuestions,
@@ -133,10 +137,12 @@ export const ChildDashboard: React.FC<ChildDashboardProps> = ({
   onSpinWheelResult,
   onEquipHat,
   onBuyHat,
+  onCompleteStreakRescue,
 }) => {
   const isSpace = child.theme === 'space';
   const currencyEmoji = isSpace ? '💎' : '⭐';
   const currencyLabel = isSpace ? 'Kim Cương' : 'Ngôi Sao';
+  const streakAtRisk = isStreakBroken(child.lastStudyDate, child.streakDays);
 
   const [showShop, setShowShop] = useState(false);
   const [shopMsg, setShopMsg] = useState('');
@@ -395,6 +401,25 @@ export const ChildDashboard: React.FC<ChildDashboardProps> = ({
               </small>
             </div>
           </button>
+
+          <button
+            id="btn-open-podium"
+            className={`companion-pill-card ${streakAtRisk ? 'pulse-ready' : ''}`}
+            onClick={() => {
+              playClick(soundEnabled);
+              setHubModalTab('podium');
+            }}
+          >
+            <span className="companion-icon">{streakAtRisk ? '🛟' : '🏆'}</span>
+            <div className="companion-text">
+              <strong>Bục Gia Đình &amp; Cứu Chuỗi</strong>
+              <small>
+                {streakAtRisk
+                  ? '⚠️ Cứu chuỗi ngay (5 câu 1 mạng)!'
+                  : `🔥 ${child.streakDays} ngày • 🛡️ ${child.streakShields || 0} khiên`}
+              </small>
+            </div>
+          </button>
         </section>
 
         {/* Step 1 Highlight: Learning Subjects FIRST (5 Subjects + Quick Theory) */}
@@ -604,9 +629,9 @@ export const ChildDashboard: React.FC<ChildDashboardProps> = ({
                 <Headphones size={24} />
               </div>
               <div className="practice-body">
-                <strong>🗣️ Tiếng Anh Chuẩn (Phonics, IPA &amp; Học Cùng Con)</strong>
+                <strong>🗣️ Tiếng Anh Chuẩn (Flashcard, Vườn Từ &amp; IPA)</strong>
                 <small>
-                  Phonics A–Z, 60 Sight Words, Ghép câu, Truyện chạm-đọc, IPA &amp; 10 phút học cùng bố mẹ!
+                  Thẻ lật 3D 4 chế độ, 3 game Vườn Từ &amp; Cây Tiến Bộ, Phonics A–Z, Sight Words, Ghép câu &amp; Học cùng con!
                 </small>
               </div>
             </button>
@@ -1014,6 +1039,7 @@ export const ChildDashboard: React.FC<ChildDashboardProps> = ({
       {hubModalTab && (
         <RewardHubModal
           child={child}
+          allChildren={allChildren}
           initialTab={hubModalTab}
           soundEnabled={soundEnabled}
           onClose={() => setHubModalTab(null)}
@@ -1026,6 +1052,7 @@ export const ChildDashboard: React.FC<ChildDashboardProps> = ({
           onSpinWheelResult={onSpinWheelResult}
           onEquipHat={onEquipHat}
           onBuyHat={onBuyHat}
+          onCompleteStreakRescue={onCompleteStreakRescue}
         />
       )}
 

@@ -19,11 +19,13 @@ import {
   getPetStage,
 } from '../data/gamificationData';
 import { playClick, playCorrect, playFanfare, speakText } from '../utils/sound';
+import { StreakPodiumPanel } from './StreakPodiumPanel';
 
-export type RewardHubTab = 'missions' | 'claw' | 'postcards' | 'pet' | 'wheel' | 'badges';
+export type RewardHubTab = 'missions' | 'podium' | 'claw' | 'postcards' | 'pet' | 'wheel' | 'badges';
 
 interface RewardHubModalProps {
   child: ChildProfile;
+  allChildren: ChildProfile[];
   initialTab?: RewardHubTab;
   soundEnabled: boolean;
   onClose: () => void;
@@ -36,10 +38,12 @@ interface RewardHubModalProps {
   onSpinWheelResult: (seg: WheelSegment, unlockedHatId?: string) => void;
   onEquipHat: (hatId: string) => void;
   onBuyHat: (hatId: string, cost: number) => void;
+  onCompleteStreakRescue: () => void;
 }
 
 export const RewardHubModal: React.FC<RewardHubModalProps> = ({
   child,
+  allChildren,
   initialTab = 'missions',
   soundEnabled,
   onClose,
@@ -52,6 +56,7 @@ export const RewardHubModal: React.FC<RewardHubModalProps> = ({
   onSpinWheelResult,
   onEquipHat,
   onBuyHat,
+  onCompleteStreakRescue,
 }) => {
   const isSpace = child.theme === 'space';
   const currencyEmoji = isSpace ? '💎' : '⭐';
@@ -208,6 +213,16 @@ export const RewardHubModal: React.FC<RewardHubModalProps> = ({
             🎯 Nhiệm vụ &amp; Rương
           </button>
           <button
+            id="hub-tab-podium"
+            className={`hub-tab-btn ${tab === 'podium' ? 'active' : ''}`}
+            onClick={() => {
+              playClick(soundEnabled);
+              setTab('podium');
+            }}
+          >
+            🏆 Bục Gia Đình &amp; Cứu Chuỗi
+          </button>
+          <button
             id="hub-tab-claw"
             className={`hub-tab-btn ${tab === 'claw' ? 'active' : ''}`}
             onClick={() => {
@@ -260,6 +275,16 @@ export const RewardHubModal: React.FC<RewardHubModalProps> = ({
         </div>
 
         <div className="hub-body">
+          {/* FORUMFLASH GROUP 3: FAMILY PODIUM & STREAK RESCUE */}
+          {tab === 'podium' && (
+            <StreakPodiumPanel
+              child={child}
+              allChildren={allChildren}
+              soundEnabled={soundEnabled}
+              onCompleteStreakRescue={onCompleteStreakRescue}
+            />
+          )}
+
           {/* TAB 1: DAILY MISSIONS + STUDY TIME MILESTONES + WEEKLY CHESTS */}
           {tab === 'missions' && (
             <div className="hub-stack">

@@ -160,6 +160,10 @@ export function createDefaultFamilyState(): FamilyState {
         weekKey: currentWeekKey(),
         claimedWeeklyChests: [],
         discoveredColors: [],
+        savedFlashcards: ['cat', 'apple', 'star'],
+        vocabXp: 0,
+        streakShields: 0,
+        lastStreakRescueDate: '',
       },
       {
         id: 'boy-9',
@@ -203,6 +207,10 @@ export function createDefaultFamilyState(): FamilyState {
         weekKey: currentWeekKey(),
         claimedWeeklyChests: [],
         discoveredColors: [],
+        savedFlashcards: ['planet', 'rocket', 'library'],
+        vocabXp: 0,
+        streakShields: 0,
+        lastStreakRescueDate: '',
       },
     ],
     rewards: [
@@ -248,6 +256,20 @@ export function currentWeekKey(): string {
   const yearStart = new Date(Date.UTC(temp.getUTCFullYear(), 0, 1));
   const weekNo = Math.ceil((((temp.getTime() - yearStart.getTime()) / 86400000) + 1) / 7);
   return `${temp.getUTCFullYear()}-W${String(weekNo).padStart(2, '0')}`;
+}
+
+/**
+ * Returns true if the child had a streak and missed at least 1 full calendar day (2+ days ago).
+ */
+export function isStreakBroken(lastStudyDate: string, streakDays: number): boolean {
+  if (!lastStudyDate || streakDays <= 1) return false;
+  const parts = lastStudyDate.split('-').map(Number);
+  if (parts.length !== 3) return false;
+  const last = new Date(parts[0], parts[1] - 1, parts[2]);
+  const now = new Date();
+  const todayMid = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const diffDays = Math.round((todayMid.getTime() - last.getTime()) / 86400000);
+  return diffDays >= 2;
 }
 
 /**
@@ -317,6 +339,13 @@ export function migrateFamilyState(saved: Partial<FamilyState>): FamilyState {
           claimedWeeklyChests:
             sameWeek && Array.isArray(c.claimedWeeklyChests) ? c.claimedWeeklyChests : [],
           discoveredColors: Array.isArray(c.discoveredColors) ? c.discoveredColors : [],
+          savedFlashcards: Array.isArray(c.savedFlashcards)
+            ? c.savedFlashcards
+            : fallback.savedFlashcards,
+          vocabXp: typeof c.vocabXp === 'number' ? Math.max(0, c.vocabXp) : 0,
+          streakShields: typeof c.streakShields === 'number' ? Math.max(0, c.streakShields) : 0,
+          lastStreakRescueDate:
+            typeof c.lastStreakRescueDate === 'string' ? c.lastStreakRescueDate : '',
         };
       }
     ),

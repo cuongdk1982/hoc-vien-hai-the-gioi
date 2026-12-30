@@ -886,6 +886,52 @@ export const App: React.FC = () => {
     });
   };
 
+  const handleToggleSaveWord = (childId: string, word: string) => {
+    const clean = word.trim().toLowerCase();
+    if (!clean) return;
+    updateChildById(childId, (c) => {
+      const existing = c.savedFlashcards || [];
+      const has = existing.some((w) => w.toLowerCase() === clean);
+      return {
+        ...c,
+        savedFlashcards: has
+          ? existing.filter((w) => w.toLowerCase() !== clean)
+          : [clean, ...existing].slice(0, 80),
+      };
+    });
+  };
+
+  const handleEarnVocabXp = (childId: string, xp: number) => {
+    const curWeek = currentWeekKey();
+    updateChildById(childId, (c) => {
+      const sameWeek = c.weekKey === curWeek;
+      return {
+        ...c,
+        vocabXp: (c.vocabXp || 0) + xp,
+        weekKey: curWeek,
+        weeklyActivityPoints: (sameWeek ? c.weeklyActivityPoints || 0 : 0) + Math.ceil(xp / 2),
+      };
+    });
+  };
+
+  const handleCompleteStreakRescue = (childId: string) => {
+    const today = todayKey();
+    updateChildById(childId, (c) => {
+      const alreadyClaimedToday = c.lastStreakRescueDate === today;
+      if (alreadyClaimedToday) return c;
+      const bumpedStreak = c.lastStudyDate === today ? c.streakDays : Math.max(1, c.streakDays) + 1;
+      return {
+        ...c,
+        streakDays: bumpedStreak,
+        lastStudyDate: today,
+        streakShields: (c.streakShields || 0) + 1,
+        lastStreakRescueDate: today,
+        currency: c.currency + 10,
+        totalEarned: c.totalEarned + 10,
+      };
+    });
+  };
+
   return (
     <>
       {screen.view === 'welcome' && (
@@ -908,6 +954,7 @@ export const App: React.FC = () => {
       {screen.view === 'dashboard' && activeChild && (
         <ChildDashboard
           child={activeChild}
+          allChildren={familyState.children}
           rewards={familyState.rewards}
           redemptions={familyState.redemptions}
           customQuestions={familyState.customQuestions}
@@ -976,6 +1023,7 @@ export const App: React.FC = () => {
               equippedHatId: hatId,
             }))
           }
+          onCompleteStreakRescue={() => handleCompleteStreakRescue(activeChild.id)}
         />
       )}
 
@@ -1055,6 +1103,8 @@ export const App: React.FC = () => {
           onAwardLearning={(correct, total, earned) =>
             handleGenericLabAward(activeChild.id, 'english-studio', 'english', correct, total, earned)
           }
+          onToggleSaveWord={(w) => handleToggleSaveWord(activeChild.id, w)}
+          onEarnVocabXp={(xp) => handleEarnVocabXp(activeChild.id, xp)}
         />
       )}
 

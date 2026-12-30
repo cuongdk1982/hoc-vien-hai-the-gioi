@@ -123,6 +123,11 @@ export interface ChildProfile {
   weekKey: string;
   claimedWeeklyChests: number[];
   discoveredColors: string[];
+  // ForumFlash Upgrades: Personal Flashcards, Vocab Garden XP & Streak Rescue
+  savedFlashcards: string[];
+  vocabXp: number;
+  streakShields: number;
+  lastStreakRescueDate: string;
 }
 
 export interface FamilyReward {

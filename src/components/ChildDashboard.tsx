@@ -604,8 +604,10 @@ export const ChildDashboard: React.FC<ChildDashboardProps> = ({
                 <Headphones size={24} />
               </div>
               <div className="practice-body">
-                <strong>🗣️ Tiếng Anh Chuẩn (Truyện &amp; IPA)</strong>
-                <small>Truyện tranh chạm từ là đọc, Phản xạ giao tiếp &amp; Bảng âm IPA chuẩn!</small>
+                <strong>🗣️ Tiếng Anh Chuẩn (Phonics, IPA &amp; Học Cùng Con)</strong>
+                <small>
+                  Phonics A–Z, 60 Sight Words, Ghép câu, Truyện chạm-đọc, IPA &amp; 10 phút học cùng bố mẹ!
+                </small>
               </div>
             </button>
 

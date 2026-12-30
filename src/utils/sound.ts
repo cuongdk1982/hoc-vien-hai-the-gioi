@@ -274,7 +274,12 @@ function splitTextIntoChunks(text: string, maxLen = 155): string[] {
   return chunks;
 }
 
-function playAudioElement(url: string, runId: number, useNoReferrerFrame: boolean): Promise<boolean> {
+function playAudioElement(
+  url: string,
+  runId: number,
+  useNoReferrerFrame: boolean,
+  rate?: number
+): Promise<boolean> {
   return new Promise((resolve) => {
     if (runId !== ttsRunId) {
       resolve(false);
@@ -300,6 +305,13 @@ function playAudioElement(url: string, runId: number, useNoReferrerFrame: boolea
       }
 
       activeTtsAudio = audio;
+      if (rate && rate !== 1) {
+        try {
+          audio.playbackRate = rate;
+        } catch {
+          // ignore unsupported playbackRate
+        }
+      }
 
       const finish = (ok: boolean) => {
         if (activeTtsAudio === audio) activeTtsAudio = null;
@@ -321,7 +333,7 @@ function playAudioElement(url: string, runId: number, useNoReferrerFrame: boolea
   });
 }
 
-function speakViaDeviceVoice(text: string, lang: 'vi-VN' | 'en-US'): boolean {
+function speakViaDeviceVoice(text: string, lang: 'vi-VN' | 'en-US', rate?: number): boolean {
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) return false;
   const voice = lang === 'vi-VN' ? findBestVietnameseVoice() : findBestEnglishVoice();
   if (!voice) return false;
@@ -329,7 +341,7 @@ function speakViaDeviceVoice(text: string, lang: 'vi-VN' | 'en-US'): boolean {
     const utter = new SpeechSynthesisUtterance(text);
     utter.lang = lang;
     utter.voice = voice;
-    utter.rate = lang === 'en-US' ? 0.88 : 0.96;
+    utter.rate = rate ?? (lang === 'en-US' ? 0.88 : 0.96);
     utter.pitch = lang === 'vi-VN' ? 1.05 : 1.02;
     window.speechSynthesis.speak(utter);
     return true;
@@ -341,7 +353,8 @@ function speakViaDeviceVoice(text: string, lang: 'vi-VN' | 'en-US'): boolean {
 async function playDynamicOnlineTts(
   text: string,
   lang: 'vi-VN' | 'en-US',
-  runId: number
+  runId: number,
+  rate?: number
 ): Promise<void> {
   const tl = lang === 'vi-VN' ? 'vi' : 'en';
   const chunks = splitTextIntoChunks(text, 155);
@@ -355,13 +368,13 @@ async function playDynamicOnlineTts(
     let ok = false;
     for (const url of urls) {
       if (runId !== ttsRunId) return;
-      ok = await playAudioElement(url, runId, true);
+      ok = await playAudioElement(url, runId, true, rate);
       if (ok) break;
     }
     if (!ok) {
       // Fallback to genuine device voice if online failed (e.g. offline)
       if (runId === ttsRunId) {
-        speakViaDeviceVoice(text, lang);
+        speakViaDeviceVoice(text, lang, rate);
       }
       return;
     }
@@ -388,7 +401,12 @@ export function stopSpeaking() {
   }
 }
 
-export function speakText(text: string, lang: 'vi-VN' | 'en-US' = 'vi-VN', enabled = true) {
+export function speakText(
+  text: string,
+  lang: 'vi-VN' | 'en-US' = 'vi-VN',
+  enabled = true,
+  rate?: number
+) {
   if (!enabled || typeof window === 'undefined') return;
   const cleaned = cleanSpeechText(text);
   if (!cleaned) return;
@@ -400,25 +418,24 @@ export function speakText(text: string, lang: 'vi-VN' | 'en-US' = 'vi-VN', enabl
 
   // If user explicitly chose Device voice and a genuine matching voice exists, use it
   if (mode === 'device') {
-    if (speakViaDeviceVoice(cleaned, lang)) return;
+    if (speakViaDeviceVoice(cleaned, lang, rate)) return;
   }
 
   // Layer 1: Pre-recorded same-origin MP3 clip (instant, zero Referer/CORS blocking, 100% Vietnamese!)
   const bundledUrl = BUNDLED_AUDIO_MAP[`${tl}:${cleaned}`];
   if (bundledUrl) {
-    playAudioElement(bundledUrl, currentRunId, false).then((ok) => {
+    playAudioElement(bundledUrl, currentRunId, false, rate).then((ok) => {
       if (!ok && currentRunId === ttsRunId) {
-        playDynamicOnlineTts(cleaned, lang, currentRunId).catch(() => {});
+        playDynamicOnlineTts(cleaned, lang, currentRunId, rate).catch(() => {});
       }
     });
     return;
   }
 
   // Layer 2: Dynamic text (random math equations or custom child name)
-  // Prefer genuine native vi-VN voice in 'auto' mode if available; otherwise no-referrer online Vietnamese TTS
-  if (mode === 'auto' && speakViaDeviceVoice(cleaned, lang)) {
+  if (mode === 'auto' && speakViaDeviceVoice(cleaned, lang, rate)) {
     return;
   }
 
-  playDynamicOnlineTts(cleaned, lang, currentRunId).catch(() => {});
+  playDynamicOnlineTts(cleaned, lang, currentRunId, rate).catch(() => {});
 }

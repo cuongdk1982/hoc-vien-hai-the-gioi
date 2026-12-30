@@ -17,6 +17,12 @@ import {
   IPA_SOUNDS,
   MINIMAL_PAIRS,
 } from '../data/englishStudioData';
+import { IPA_ARTICULATION_MAP } from '../data/englishExtraData';
+import {
+  FamilyRoleplayTab,
+  PhonicsSightWordsTab,
+  SentenceBuilderTab,
+} from './EnglishUpgradesTabs';
 import { playClick, playCorrect, playFanfare, playWrong, speakText, stopSpeaking } from '../utils/sound';
 
 interface EnglishStudioProps {
@@ -35,7 +41,7 @@ export const EnglishStudio: React.FC<EnglishStudioProps> = ({
   const isSpace = child.theme === 'space';
   const currencyEmoji = isSpace ? '💎' : '⭐';
 
-  const [tab, setTab] = useState<'comics' | 'reflex' | 'ipa'>('comics');
+  const [tab, setTab] = useState<'phonics' | 'builder' | 'comics' | 'reflex' | 'ipa' | 'family'>('phonics');
 
   // Comics state
   const [activeComic, setActiveComic] = useState<BilingualComic | null>(null);
@@ -57,6 +63,8 @@ export const EnglishStudio: React.FC<EnglishStudioProps> = ({
   const [pairIdx, setPairIdx] = useState(0);
   const [pairPick, setPairPick] = useState<'target' | 'distractor' | null>(null);
   const [pairScore, setPairScore] = useState(0);
+  const [pairStreak, setPairStreak] = useState(0);
+  const [pairBestStreak, setPairBestStreak] = useState(0);
   const [pairDone, setPairDone] = useState(false);
 
   useEffect(() => () => stopSpeaking(), []);
@@ -129,8 +137,14 @@ export const EnglishStudio: React.FC<EnglishStudioProps> = ({
     if (isTarget) {
       playCorrect(soundEnabled);
       setPairScore((s) => s + 1);
+      setPairStreak((st) => {
+        const next = st + 1;
+        setPairBestStreak((best) => Math.max(best, next));
+        return next;
+      });
     } else {
       playWrong(soundEnabled);
+      setPairStreak(0);
     }
   };
 
@@ -147,6 +161,8 @@ export const EnglishStudio: React.FC<EnglishStudioProps> = ({
     }
   };
 
+  const selectedIpaMeta = IPA_ARTICULATION_MAP[selectedIpa.symbol];
+
   return (
     <div className={`studio-shell ${isSpace ? 'theme-space' : 'theme-princess'}`}>
       <header className="studio-topbar">
@@ -161,7 +177,7 @@ export const EnglishStudio: React.FC<EnglishStudioProps> = ({
           <ArrowLeft size={20} />
           <span>Quay lại</span>
         </button>
-        <h2>🗣️ Góc Tiếng Anh Chuẩn (Truyện Chạm-Đọc &amp; IPA)</h2>
+        <h2>🗣️ Góc Tiếng Anh Chuẩn (Phonics, Ghép Câu, IPA &amp; Học Cùng Con)</h2>
         <div className="metric-pill highlight-currency">
           <span>{currencyEmoji}</span>
           <strong>{child.currency}</strong>
@@ -170,6 +186,26 @@ export const EnglishStudio: React.FC<EnglishStudioProps> = ({
 
       <div className="lab-tabs-bar">
         <button
+          id="en-tab-phonics"
+          className={`mode-pill-btn ${tab === 'phonics' ? 'active' : ''}`}
+          onClick={() => {
+            playClick(soundEnabled);
+            setTab('phonics');
+          }}
+        >
+          🔤 Phonics A–Z &amp; Sight Words
+        </button>
+        <button
+          id="en-tab-builder"
+          className={`mode-pill-btn ${tab === 'builder' ? 'active' : ''}`}
+          onClick={() => {
+            playClick(soundEnabled);
+            setTab('builder');
+          }}
+        >
+          🧩 Ghép Câu Chuẩn
+        </button>
+        <button
           id="en-tab-comics"
           className={`mode-pill-btn ${tab === 'comics' ? 'active' : ''}`}
           onClick={() => {
@@ -177,7 +213,7 @@ export const EnglishStudio: React.FC<EnglishStudioProps> = ({
             setTab('comics');
           }}
         >
-          <BookOpen size={16} /> 📖 Truyện Tranh Chạm-Là-Đọc
+          <BookOpen size={16} /> 📖 Truyện Chạm-Đọc
         </button>
         <button
           id="en-tab-reflex"
@@ -187,7 +223,7 @@ export const EnglishStudio: React.FC<EnglishStudioProps> = ({
             setTab('reflex');
           }}
         >
-          <Headphones size={16} /> 🎙️ Phản Xạ Giao Tiếp
+          <Headphones size={16} /> 🎙️ Phản Xạ
         </button>
         <button
           id="en-tab-ipa"
@@ -197,9 +233,36 @@ export const EnglishStudio: React.FC<EnglishStudioProps> = ({
             setTab('ipa');
           }}
         >
-          🔤 Bảng Âm IPA &amp; Cặp Âm
+          🎧 IPA &amp; Luyện Tai
+        </button>
+        <button
+          id="en-tab-family"
+          className={`mode-pill-btn ${tab === 'family' ? 'active' : ''}`}
+          onClick={() => {
+            playClick(soundEnabled);
+            setTab('family');
+          }}
+        >
+          👨‍👩‍👧‍👦 Học Cùng Con
         </button>
       </div>
+
+      {/* NEW TAB A: PHONICS A-Z + CVC SOUND BOXES + 60 SIGHT WORDS */}
+      {tab === 'phonics' && (
+        <PhonicsSightWordsTab child={child} soundEnabled={soundEnabled} />
+      )}
+
+      {/* NEW TAB B: SENTENCE BUILDER */}
+      {tab === 'builder' && (
+        <SentenceBuilderTab
+          child={child}
+          soundEnabled={soundEnabled}
+          onAwardLearning={onAwardLearning}
+        />
+      )}
+
+      {/* NEW TAB C: FAMILY ROLEPLAY (10 MIN/DAY) */}
+      {tab === 'family' && <FamilyRoleplayTab soundEnabled={soundEnabled} />}
 
       {/* TAB 1: TAP-TO-READ BILINGUAL COMICS */}
       {tab === 'comics' && (
@@ -422,28 +485,31 @@ export const EnglishStudio: React.FC<EnglishStudioProps> = ({
         </main>
       )}
 
-      {/* TAB 3: IPA CHART & MINIMAL PAIRS */}
+      {/* TAB 3: IPA CHART & MINIMAL PAIRS (ENHANCED ARTICULATION & EAR TRAINING) */}
       {tab === 'ipa' && (
         <main className="lab-main-wrap">
           <div className="lab-subbar">
             <div className="continent-chips">
               <button
+                id="ipa-sub-chart"
                 className={`pill-tab ${ipaSub === 'chart' ? 'active' : ''}`}
                 onClick={() => setIpaSub('chart')}
               >
                 🔤 Bảng Âm Chuẩn IPA (12 âm cốt lõi)
               </button>
               <button
+                id="ipa-sub-pairs"
                 className={`pill-tab ${ipaSub === 'pairs' ? 'active' : ''}`}
                 onClick={() => {
                   setIpaSub('pairs');
                   setPairIdx(0);
                   setPairPick(null);
                   setPairScore(0);
+                  setPairStreak(0);
                   setPairDone(false);
                 }}
               >
-                🎧 Nghe Phân Biệt Cặp Âm ({MINIMAL_PAIRS.length} câu)
+                🎧 Luyện Tai Phân Biệt Cặp Âm ({MINIMAL_PAIRS.length} câu)
               </button>
             </div>
           </div>
@@ -473,23 +539,62 @@ export const EnglishStudio: React.FC<EnglishStudioProps> = ({
                   <div>
                     <h3>Âm {selectedIpa.symbol}</h3>
                     <small>{selectedIpa.group}</small>
+                    {selectedIpaMeta && (
+                      <div>
+                        <span className="ipa-voiced-pill">🎙️ {selectedIpaMeta.voicedLabel}</span>
+                      </div>
+                    )}
                   </div>
                 </div>
-                <div className="country-fun-fact" style={{ marginBottom: 14 }}>
-                  👄 <strong>Cách đặt miệng:</strong> {selectedIpa.tipVi}
+                <div className="country-fun-fact" style={{ marginBottom: 12 }}>
+                  👄 <strong>Mẹo nhanh:</strong> {selectedIpa.tipVi}
                 </div>
+
+                {selectedIpaMeta && (
+                  <>
+                    <div className="ipa-articulation-grid">
+                      <div className="ipa-art-card">
+                        <strong>👄 Khẩu hình</strong>
+                        <span>{selectedIpaMeta.mouthVi}</span>
+                      </div>
+                      <div className="ipa-art-card">
+                        <strong>👅 Vị trí lưỡi</strong>
+                        <span>{selectedIpaMeta.tongueVi}</span>
+                      </div>
+                      <div className="ipa-art-card">
+                        <strong>💨 Luồng hơi</strong>
+                        <span>{selectedIpaMeta.airflowVi}</span>
+                      </div>
+                    </div>
+                    <div className="ipa-vn-warning">
+                      ⚠️ <strong>Lưu ý cho người Việt:</strong> {selectedIpaMeta.vnMistakeVi}
+                    </div>
+                  </>
+                )}
+
                 <div className="ipa-examples-row">
                   {selectedIpa.examples.map((ex) => (
-                    <button
-                      key={ex.word}
-                      className="ipa-example-btn"
-                      onClick={() => speakText(ex.word, 'en-US', soundEnabled)}
-                    >
+                    <div key={ex.word} className="ipa-example-btn">
                       <span style={{ fontSize: '1.8rem' }}>{ex.emoji}</span>
                       <strong>{ex.word}</strong>
                       <small>{ex.vi}</small>
-                      <span className="ipa-listen-tag">🔊 Nghe</span>
-                    </button>
+                      <div className="ipa-example-actions">
+                        <button
+                          type="button"
+                          className="ipa-listen-tag"
+                          onClick={() => speakText(ex.word, 'en-US', true, 0.92)}
+                        >
+                          🔊 Nghe
+                        </button>
+                        <button
+                          type="button"
+                          className="ipa-slow-tag"
+                          onClick={() => speakText(ex.word, 'en-US', true, 0.65)}
+                        >
+                          🐢 0.7x
+                        </button>
+                      </div>
+                    </div>
                   ))}
                 </div>
               </aside>
@@ -500,7 +605,7 @@ export const EnglishStudio: React.FC<EnglishStudioProps> = ({
                 <div style={{ textAlign: 'center' }}>
                   <h3>🎧 Đôi Tai Siêu Thính!</h3>
                   <p>
-                    Con phân biệt đúng <strong>{pairScore}/{MINIMAL_PAIRS.length}</strong> cặp âm (+{pairScore * 3 + 5} {currencyEmoji})!
+                    Con phân biệt đúng <strong>{pairScore}/{MINIMAL_PAIRS.length}</strong> cặp âm (+{pairScore * 3 + 5} {currencyEmoji}) • 🔥 Chuỗi kỷ lục: <strong>{pairBestStreak}</strong>!
                   </p>
                   <button
                     className="btn-primary-sm"
@@ -508,6 +613,7 @@ export const EnglishStudio: React.FC<EnglishStudioProps> = ({
                       setPairIdx(0);
                       setPairPick(null);
                       setPairScore(0);
+                      setPairStreak(0);
                       setPairDone(false);
                     }}
                   >
@@ -521,15 +627,25 @@ export const EnglishStudio: React.FC<EnglishStudioProps> = ({
                       <strong>
                         Câu {pairIdx + 1}/{MINIMAL_PAIRS.length} • Đúng {pairScore}
                       </strong>
-                      <span>Nghe kỹ và chọn đúng từ vừa phát âm!</span>
+                      <span className="ear-streak-badge">
+                        🔥 Chuỗi đúng: {pairStreak} (Kỷ lục: {pairBestStreak})
+                      </span>
                     </div>
-                    <button
-                      className="btn-primary btn-lg"
-                      style={{ margin: '18px auto' }}
-                      onClick={() => speakText(currentPair.targetWord, 'en-US', soundEnabled)}
-                    >
-                      <Volume2 size={22} /> 🔊 Nghe từ tiếng Anh
-                    </button>
+                    <div className="ear-audio-controls">
+                      <button
+                        className="btn-primary btn-lg"
+                        onClick={() => speakText(currentPair.targetWord, 'en-US', true, 0.92)}
+                      >
+                        <Volume2 size={22} /> 🔊 Nghe từ tiếng Anh
+                      </button>
+                      <button
+                        id="btn-ear-slow"
+                        className="btn-secondary-sm"
+                        onClick={() => speakText(currentPair.targetWord, 'en-US', true, 0.65)}
+                      >
+                        🐢 Nghe chậm (0.7x)
+                      </button>
+                    </div>
 
                     <div className="size-compare-grid">
                       {(swapPairOrder

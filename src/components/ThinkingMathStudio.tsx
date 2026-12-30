@@ -17,6 +17,11 @@ import {
   PyramidMagicModule,
   VisualAlgebraModule,
 } from './ThinkingMathGrade3';
+import {
+  CpaLabModule,
+  SpiralStoryModule,
+  UdscWorkshopModule,
+} from './SparkMathModules';
 import { playClick, speakText } from '../utils/sound';
 
 interface ThinkingMathStudioProps {
@@ -152,8 +157,8 @@ export const ThinkingMathStudio: React.FC<ThinkingMathStudioProps> = ({
               </h2>
               <p>
                 {child.ageTrack === 'age6'
-                  ? 'Học hiểu bản chất số 1–10 qua chạm hình trực quan, Sudoku hình ảnh, Gương đối xứng & Mê cung số — hoàn thành mỗi xưởng được thưởng Sao và mở khóa Góc Sáng Tạo!'
-                  : 'Chinh phục Khối 3D Minecraft, Cân Đại Số hình ảnh, Sơ Đồ Đoạn Thẳng Singapore và Kim Tự Tháp Số — phát triển tư duy giải quyết vấn đề không học vẹt!'}
+                  ? 'Học hiểu bản chất số 1–10 qua CPA 3 bước, Toán truyện 4 bước UDSC, Tiệc Trà Xoắn Ốc 3 cấp, Khung 10 ô, Ngôi nhà số & Sudoku hình — hoàn thành mỗi xưởng được thưởng Sao và mở khóa Góc Sáng Tạo!'
+                  : 'Chinh phục Xưởng CPA Bảng Nhân/Chia, Toán đố 4 bước UDSC, Trạm Sao Hỏa Xoắn Ốc, Khối 3D Minecraft, Cân Đại Số & Sơ Đồ Singapore — phát triển tư duy giải quyết vấn đề không học vẹt!'}
               </p>
             </div>
             {child.ageTrack === 'age6' && (
@@ -162,7 +167,7 @@ export const ThinkingMathStudio: React.FC<ThinkingMathStudioProps> = ({
                 className="btn-speak"
                 onClick={() =>
                   speakText(
-                    'Chào mừng Công Chúa đến với Xưởng Toán Tư Duy! Con hãy chọn một trong 4 trò chơi bên dưới để vừa chơi vừa học thật vui nhé!',
+                    'Chào mừng Công Chúa đến với Xưởng Toán Tư Duy! Con hãy chọn một xưởng chơi bên dưới để vừa chơi vừa học thật vui nhé!',
                     'vi-VN',
                     true
                   )
@@ -217,6 +222,29 @@ export const ThinkingMathStudio: React.FC<ThinkingMathStudioProps> = ({
                 <small>{activeMeta.badge}</small>
               </div>
             </div>
+          )}
+
+          {/* SPARK MATH MODULES: CPA 3-STEP, UDSC 4-STEP & SPIRAL ADVENTURE */}
+          {(activeModule === 'cpa-age5' || activeModule === 'cpa-grade3') && (
+            <CpaLabModule
+              track={child.ageTrack}
+              soundEnabled={soundEnabled}
+              onFinishModule={handleFinishModule}
+            />
+          )}
+          {(activeModule === 'udsc-age5' || activeModule === 'udsc-grade3') && (
+            <UdscWorkshopModule
+              track={child.ageTrack}
+              soundEnabled={soundEnabled}
+              onFinishModule={handleFinishModule}
+            />
+          )}
+          {(activeModule === 'spiral-age5' || activeModule === 'spiral-grade3') && (
+            <SpiralStoryModule
+              track={child.ageTrack}
+              soundEnabled={soundEnabled}
+              onFinishModule={handleFinishModule}
+            />
           )}
 
           {activeModule === 'tenframe' && (

@@ -1,5 +1,8 @@
 export type ThinkingModuleId =
   // 5yo Pre-Primary (age6)
+  | 'cpa-age5'
+  | 'udsc-age5'
+  | 'spiral-age5'
   | 'tenframe'
   | 'hidebox'
   | 'numhouse'
@@ -8,6 +11,9 @@ export type ThinkingModuleId =
   | 'symmetry'
   | 'maze'
   // Grade 3 (grade3)
+  | 'cpa-grade3'
+  | 'udsc-grade3'
+  | 'spiral-grade3'
   | 'cubes3d'
   | 'algebra'
   | 'barmodel'
@@ -25,6 +31,33 @@ export interface ThinkingModuleMeta {
 
 export const THINKING_MODULES: ThinkingModuleMeta[] = [
   // === 5 TUỔI • TIỀN TIỂU HỌC ===
+  {
+    id: 'cpa-age5',
+    track: 'age6',
+    emoji: '🧱',
+    title: 'Phòng Khám Phá CPA 3 Bước',
+    badge: '✨ Spark Math • C → P → A',
+    description: 'Đi trọn 3 bước: Xếp đồ vật thật → Sơ đồ Tách–Gộp hình ảnh → Chốt phép tính 1–10!',
+    accentClass: 'tm-pink',
+  },
+  {
+    id: 'udsc-age5',
+    track: 'age6',
+    emoji: '🧭',
+    title: 'Giải Toán Truyện 4 Bước UDSC',
+    badge: '✨ Spark Math • Hiểu–Chọn–Giải–Thử',
+    description: 'Rèn thói quen nghe kỹ đề, chọn đúng phép tính, giải từng bước và tự kiểm tra ngược!',
+    accentClass: 'tm-teal',
+  },
+  {
+    id: 'spiral-age5',
+    track: 'age6',
+    emoji: '🌀',
+    title: 'Tiệc Trà Toán Xoắn Ốc (3 Cấp)',
+    badge: '✨ Spark Math • Tư Duy Xoắn Ốc',
+    description: 'Phiêu lưu 3 chặng xoắn ốc tăng dần: Quy luật ABAB → ABC → Đồng hồ & Loại trừ!',
+    accentClass: 'tm-purple',
+  },
   {
     id: 'tenframe',
     track: 'age6',
@@ -90,6 +123,33 @@ export const THINKING_MODULES: ThinkingModuleMeta[] = [
   },
 
   // === LỚP 3 • 8–9 TUỔI ===
+  {
+    id: 'cpa-grade3',
+    track: 'grade3',
+    emoji: '🧱',
+    title: 'Xưởng CPA Bảng Nhân & Chia',
+    badge: '✨ Spark Math • C → P → A',
+    description: 'Xếp nhóm đồ vật → Mảng lưới Hàng × Cột → Tự suy ra bảng cửu chương & phép chia không học vẹt!',
+    accentClass: 'tm-cyan',
+  },
+  {
+    id: 'udsc-grade3',
+    track: 'grade3',
+    emoji: '🧭',
+    title: 'Giải Toán Đố 4 Bước UDSC',
+    badge: '✨ Spark Math • Heuristics',
+    description: 'Luyện Rút về đơn vị, Gấp lần, Tính ngược, Trồng cây qua 4 bước: Hiểu → Chọn → Giải → Kiểm tra!',
+    accentClass: 'tm-emerald',
+  },
+  {
+    id: 'spiral-grade3',
+    track: 'grade3',
+    emoji: '🌀',
+    title: 'Trạm Sao Hỏa Xoắn Ốc (3 Cấp)',
+    badge: '✨ Spark Math • Tư Duy Xoắn Ốc',
+    description: 'Vòng lặp 4 chặng qua 3 cấp: Dãy cách đều → Dãy tăng bậc & Nhân đôi → Chu kỳ chia có dư!',
+    accentClass: 'tm-indigo',
+  },
   {
     id: 'cubes3d',
     track: 'grade3',

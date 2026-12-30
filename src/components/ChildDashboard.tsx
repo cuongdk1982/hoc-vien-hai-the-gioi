@@ -566,11 +566,11 @@ export const ChildDashboard: React.FC<ChildDashboardProps> = ({
                 <Brain size={24} />
               </div>
               <div className="practice-body">
-                <strong>🧠 Xưởng Toán Tư Duy (Tương Tác)</strong>
+                <strong>🧠 Xưởng Toán Tư Duy (CPA • UDSC • Xoắn Ốc)</strong>
                 <small>
                   {child.ageTrack === 'age6'
-                    ? 'Khung 10 ô, Sudoku hình 4×4, Gương đối xứng & Mê cung số 1–10!'
-                    : 'Khối 3D Minecraft, Cân Đại Số, Sơ Đồ Singapore & Ma Phương 3×3!'}
+                    ? 'CPA 3 bước, Toán truyện UDSC 4 bước, Tiệc trà Xoắn ốc, Khung 10 ô, Ngôi nhà số & Sudoku!'
+                    : 'CPA Bảng Nhân/Chia, Toán đố 4 bước UDSC, Sao Hỏa Xoắn ốc, Khối 3D, Cân Đại Số & Bar Model!'}
                 </small>
               </div>
             </button>

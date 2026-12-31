@@ -4,6 +4,7 @@ import {
   BookOpen,
   Brain,
   Clock,
+  Cpu,
   Gamepad2,
   Gift,
   Globe2,
@@ -79,6 +80,7 @@ interface ChildDashboardProps {
   onOpenBalance: () => void;
   onOpenHoneycomb: () => void;
   onOpenThinkingMath: () => void;
+  onOpenStemCoding: () => void;
   onOpenPracticeLab: () => void;
   onOpenEnglishStudio: () => void;
   onOpenDiscovery: () => void;
@@ -121,6 +123,7 @@ export const ChildDashboard: React.FC<ChildDashboardProps> = ({
   onOpenBalance,
   onOpenHoneycomb,
   onOpenThinkingMath,
+  onOpenStemCoding,
   onOpenPracticeLab,
   onOpenEnglishStudio,
   onOpenDiscovery,
@@ -554,6 +557,27 @@ export const ChildDashboard: React.FC<ChildDashboardProps> = ({
 
           {/* Special Practice & Interactive Labs Row */}
           <div className="practice-tools-grid">
+            <button
+              id="btn-stem-coding"
+              className="practice-card stem-accent"
+              onClick={() => {
+                playClick(soundEnabled);
+                onOpenStemCoding();
+              }}
+            >
+              <div className="practice-icon">
+                <Cpu size={24} />
+              </div>
+              <div className="practice-body">
+                <strong>🤖 Đảo Lập Trình Robot &amp; STEM</strong>
+                <small>
+                  {child.ageTrack === 'age6'
+                    ? 'Lập trình Robot 4×4, Cân Nhỏ Mà Nặng, Chuỗi Hạt DOK 4 & Tàu Bắn Bóng biết dừng!'
+                    : 'Lập trình Robot 5×5 + Sửa lỗi Debugging, Cân Khoa Học, Chuỗi Hạt DOK 4 & Tàu Bội Số!'}
+                </small>
+              </div>
+            </button>
+
             <button
               id="btn-thinking-math"
               className="practice-card thinking-accent"

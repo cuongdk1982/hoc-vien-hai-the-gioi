@@ -51,6 +51,7 @@ import { DiscoveryLab } from './components/DiscoveryLab';
 import { EnglishStudio } from './components/EnglishStudio';
 import { HoneycombMath } from './components/HoneycombMath';
 import { ThinkingMathStudio } from './components/ThinkingMathStudio';
+import { StemCodingStudio } from './components/StemCodingStudio';
 import { PracticeSkillsLab } from './components/PracticeSkillsLab';
 import { FolkGamesStudio } from './components/FolkGamesStudio';
 import { MusicColorLab } from './components/MusicColorLab';
@@ -77,6 +78,7 @@ type Screen =
   | { view: 'balance'; childId: string }
   | { view: 'honeycomb'; childId: string }
   | { view: 'thinking-math'; childId: string }
+  | { view: 'stem-coding'; childId: string }
   | { view: 'practice-lab'; childId: string }
   | { view: 'folk-games'; childId: string }
   | { view: 'music-color'; childId: string }
@@ -991,6 +993,7 @@ export const App: React.FC = () => {
           onOpenBalance={() => setScreen({ view: 'balance', childId: activeChild.id })}
           onOpenHoneycomb={() => setScreen({ view: 'honeycomb', childId: activeChild.id })}
           onOpenThinkingMath={() => setScreen({ view: 'thinking-math', childId: activeChild.id })}
+          onOpenStemCoding={() => setScreen({ view: 'stem-coding', childId: activeChild.id })}
           onOpenPracticeLab={() => setScreen({ view: 'practice-lab', childId: activeChild.id })}
           onOpenEnglishStudio={() => setScreen({ view: 'english-studio', childId: activeChild.id })}
           onOpenDiscovery={() => setScreen({ view: 'discovery', childId: activeChild.id })}
@@ -1063,6 +1066,17 @@ export const App: React.FC = () => {
           onBack={() => setScreen({ view: 'dashboard', childId: activeChild.id })}
           onAwardLearning={(correct, total, earned) =>
             handleGenericLabAward(activeChild.id, 'thinking-math', 'math', correct, total, earned)
+          }
+        />
+      )}
+
+      {screen.view === 'stem-coding' && activeChild && (
+        <StemCodingStudio
+          child={activeChild}
+          soundEnabled={familyState.soundEnabled}
+          onBack={() => setScreen({ view: 'dashboard', childId: activeChild.id })}
+          onAwardLearning={(correct, total, earned) =>
+            handleGenericLabAward(activeChild.id, 'stem-coding', 'logic', correct, total, earned)
           }
         />
       )}

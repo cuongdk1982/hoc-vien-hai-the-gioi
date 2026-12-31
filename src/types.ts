@@ -163,6 +163,7 @@ export type SessionCategory =
   | 'practice-lab'
   | 'discovery'
   | 'english-studio'
+  | 'stem-coding'
   | 'arcade';
 
 export interface StudySessionLog {

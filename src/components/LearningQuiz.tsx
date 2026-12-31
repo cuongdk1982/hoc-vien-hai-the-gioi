@@ -182,10 +182,11 @@ export const LearningQuiz: React.FC<LearningQuizProps> = ({
     return child.ageTrack === 'age6'
       ? getGirlQuestions(subject, desiredCount, customQuestions)
       : getBoyQuestions(subject, desiredCount, customQuestions);
+    // Lock generated question deck for the current session so background study-time ticks
+    // or cloud sync snapshots never reshuffle and replace the question while the child is thinking.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     child.ageTrack,
-    child.mistakes,
-    customQuestions,
     difficulty,
     playMode,
     specialSession,
@@ -303,7 +304,8 @@ export const LearningQuiz: React.FC<LearningQuizProps> = ({
       }
     }
     return () => stopSpeaking();
-  }, [current, finished, child.ageTrack, soundEnabled, playMode]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [current?.id, finished, child.ageTrack, soundEnabled, playMode]);
 
   // Build 3-lane options for Racing mode (always includes the correct option + 2 distractors)
   const raceLaneOptions = useMemo(() => {

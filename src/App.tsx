@@ -297,6 +297,7 @@ export const App: React.FC = () => {
     const learningViews = new Set([
       'quiz',
       'thinking-math',
+      'stem-coding',
       'honeycomb',
       'writing',
       'balance',
@@ -306,24 +307,37 @@ export const App: React.FC = () => {
     ]);
     if (!learningViews.has(screen.view) || !('childId' in screen) || showEyeBreak) return;
     const cid = screen.childId;
+    let tickCount = 0;
     const t = window.setInterval(() => {
+      tickCount += 1;
       const curDay = todayKey();
-      commitState((prev) => ({
-        ...prev,
-        children: prev.children.map((c) => {
-          if (c.id !== cid) return c;
-          const sameDay = c.studyDateKey === curDay;
-          return {
-            ...c,
-            studyDateKey: curDay,
-            studySecondsToday: (sameDay ? c.studySecondsToday || 0 : 0) + 15,
-            claimedTimeMilestones: sameDay ? c.claimedTimeMilestones || [] : [],
-          };
-        }),
-      }));
+      const shouldSyncCloud = tickCount % 4 === 0; // Sync study timer to cloud every 60s instead of every 15s
+      setFamilyState((prev) => {
+        const next: FamilyState = {
+          ...prev,
+          children: prev.children.map((c) => {
+            if (c.id !== cid) return c;
+            const sameDay = c.studyDateKey === curDay;
+            return {
+              ...c,
+              studyDateKey: curDay,
+              studySecondsToday: (sameDay ? c.studySecondsToday || 0 : 0) + 15,
+              claimedTimeMilestones: sameDay ? c.claimedTimeMilestones || [] : [],
+            };
+          }),
+          updatedAt: shouldSyncCloud ? Date.now() : prev.updatedAt,
+        };
+        saveLocalFamilyState(next);
+        if (shouldSyncCloud && cloudUser && !isApplyingRemoteRef.current) {
+          saveFamilyCloud(cloudUser.uid, next).catch(() => {
+            // Silent retry on next learning completion
+          });
+        }
+        return next;
+      });
     }, 15000);
     return () => window.clearInterval(t);
-  }, [screen, showEyeBreak, commitState]);
+  }, [screen, showEyeBreak, cloudUser]);
 
   const handleSaveFirebaseConfig = async (cfg: FirebaseWebConfig | null) => {
     saveFirebaseConfig(cfg);

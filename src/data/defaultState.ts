@@ -346,6 +346,8 @@ export function migrateFamilyState(saved: Partial<FamilyState>): FamilyState {
           streakShields: typeof c.streakShields === 'number' ? Math.max(0, c.streakShields) : 0,
           lastStreakRescueDate:
             typeof c.lastStreakRescueDate === 'string' ? c.lastStreakRescueDate : '',
+          vioEduScores:
+            c.vioEduScores && typeof c.vioEduScores === 'object' ? c.vioEduScores : {},
         };
       }
     ),

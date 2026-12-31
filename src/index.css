@@ -10829,6 +10829,548 @@ body,
   }
 }
 
+/* ============================================================================
+   VIOEDU GRADE 3 SCHOOL-LEVEL EXAM ARENA
+   ============================================================================ */
+
+.vio-dash-spotlight {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 18px 22px;
+  border-radius: 22px;
+  margin-bottom: 18px;
+  background: linear-gradient(135deg, #1e1b4b, #312e81 55%, #0369a1);
+  border: 2.5px solid #fbbf24;
+  color: #ffffff;
+  box-shadow: 0 12px 28px rgba(30, 27, 75, 0.35);
+}
+.vio-dash-spotlight-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex: 1;
+  min-width: 260px;
+}
+.vio-dash-trophy {
+  width: 58px;
+  height: 58px;
+  border-radius: 18px;
+  background: rgba(251, 191, 36, 0.2);
+  border: 2px solid #fbbf24;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2rem;
+  flex-shrink: 0;
+}
+.vio-dash-spotlight h3 {
+  margin: 2px 0 4px;
+  font-size: 1.15rem;
+  color: #fef08a;
+}
+.vio-dash-spotlight p {
+  margin: 0;
+  font-size: 0.88rem;
+  color: #e0f2fe;
+  line-height: 1.4;
+}
+
+.vio-hero-banner {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: 18px;
+  padding: 20px 22px;
+  border-radius: 24px;
+  background: linear-gradient(135deg, #1e1b4b, #0f294a);
+  border: 2px solid #38bdf8;
+  color: #f8fafc;
+  margin-bottom: 18px;
+}
+.vio-official-pill {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(251, 191, 36, 0.2);
+  border: 1px solid #fbbf24;
+  color: #fde047;
+  font-size: 0.78rem;
+  font-weight: 800;
+  margin-bottom: 8px;
+}
+.vio-hero-banner h3 {
+  margin: 0 0 6px;
+  font-size: 1.24rem;
+}
+.vio-hero-banner p {
+  margin: 0 0 10px;
+  font-size: 0.92rem;
+  line-height: 1.5;
+  color: #cbd5e1;
+}
+.vio-progress-pill-row {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+  font-size: 0.88rem;
+  color: #7dd3fc;
+}
+.vio-timer-picker {
+  padding: 14px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.08);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  justify-content: center;
+}
+.vio-timer-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.vio-exams-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 14px;
+}
+.vio-exam-card {
+  padding: 16px;
+  border-radius: 20px;
+  background: #ffffff;
+  border: 2px solid #cbd5e1;
+  color: #0f172a;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  box-shadow: var(--shadow-soft);
+}
+.vio-exam-card.done {
+  border-color: #10b981;
+}
+.theme-space .vio-exam-card {
+  background: #11223d;
+  border-color: #2b4a7a;
+  color: #f8fafc;
+}
+.theme-space .vio-exam-card.done {
+  border-color: #34d399;
+}
+.vio-exam-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.vio-exam-num {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #f59e0b, #d97706);
+  color: #ffffff;
+  font-size: 0.78rem;
+  font-weight: 900;
+}
+.vio-exam-diff {
+  font-size: 0.75rem;
+  font-weight: 800;
+  opacity: 0.78;
+}
+.vio-exam-card h4 {
+  margin: 0;
+  font-size: 1rem;
+}
+.vio-exam-card p {
+  margin: 0;
+  font-size: 0.84rem;
+  opacity: 0.84;
+  flex: 1;
+}
+.vio-exam-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.8rem;
+}
+.vio-score-chip {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 10px;
+  font-weight: 800;
+  width: fit-content;
+}
+.vio-score-chip.pending {
+  background: rgba(148, 163, 184, 0.18);
+}
+.vio-score-chip.medal-gold { background: rgba(245, 158, 11, 0.22); color: #b45309; }
+.vio-score-chip.medal-silver { background: rgba(148, 163, 184, 0.26); color: #334155; }
+.vio-score-chip.medal-bronze { background: rgba(217, 119, 6, 0.2); color: #9a3412; }
+.vio-score-chip.medal-pass { background: rgba(16, 185, 129, 0.2); color: #047857; }
+.vio-score-chip.medal-try { background: rgba(239, 68, 68, 0.16); color: #b91c1c; }
+.theme-space .vio-score-chip.medal-gold { color: #fde047; }
+.theme-space .vio-score-chip.medal-silver { color: #e2e8f0; }
+.theme-space .vio-score-chip.medal-bronze { color: #fdba74; }
+.theme-space .vio-score-chip.medal-pass { color: #6ee7b7; }
+.theme-space .vio-score-chip.medal-try { color: #fca5a5; }
+
+.vio-topics-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 12px;
+}
+.vio-topic-card {
+  padding: 16px;
+  border-radius: 18px;
+  background: #ffffff;
+  border: 2px solid #bae6fd;
+  color: #0f172a;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  cursor: pointer;
+}
+.vio-topic-card:hover {
+  transform: translateY(-2px);
+  border-color: #0ea5e9;
+}
+.theme-space .vio-topic-card {
+  background: #11223d;
+  border-color: #2b4a7a;
+  color: #f8fafc;
+}
+.vio-topic-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: #0ea5e9;
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
+/* Active Exam Room */
+.vio-exam-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 16px;
+  border-radius: 18px;
+  background: rgba(14, 165, 233, 0.14);
+  border: 1.5px solid rgba(14, 165, 233, 0.35);
+  margin-bottom: 14px;
+}
+.vio-topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.vio-clock-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: #0f172a;
+  color: #38bdf8;
+  font-size: 1rem;
+}
+.vio-clock-pill.warn {
+  background: #78350f;
+  color: #fde047;
+}
+.vio-clock-pill.danger {
+  background: #7f1d1d;
+  color: #fecaca;
+  animation: pulseGlow 0.9s ease infinite;
+}
+
+.vio-room-layout {
+  display: grid;
+  grid-template-columns: 1fr 270px;
+  gap: 16px;
+  align-items: start;
+}
+.vio-sec-badge {
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 800;
+}
+.vio-sec-badge.sec-math-vi { background: rgba(14, 165, 233, 0.18); color: #0284c7; }
+.vio-sec-badge.sec-math-en { background: rgba(139, 92, 246, 0.18); color: #7c3aed; }
+.vio-sec-badge.sec-vietnamese { background: rgba(236, 72, 153, 0.18); color: #db2777; }
+.theme-space .vio-sec-badge.sec-math-vi { color: #7dd3fc; }
+.theme-space .vio-sec-badge.sec-math-en { color: #ddd6fe; }
+.theme-space .vio-sec-badge.sec-vietnamese { color: #f9a8d4; }
+
+.btn-tool.flagged-on {
+  background: #fef3c7;
+  color: #b45309;
+  border-color: #f59e0b;
+}
+.vio-prompt-box {
+  margin: 14px 0 18px;
+  padding: 18px 20px;
+  border-radius: 18px;
+  background: rgba(148, 163, 184, 0.1);
+  border-left: 5px solid #0ea5e9;
+}
+.vio-prompt-box p {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 800;
+  line-height: 1.55;
+}
+
+.vio-mcq-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.vio-opt-btn {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  border: 2px solid #cbd5e1;
+  background: #ffffff;
+  color: #0f172a;
+  font-size: 1rem;
+  font-weight: 800;
+  text-align: left;
+  cursor: pointer;
+}
+.vio-opt-btn:hover {
+  border-color: #0ea5e9;
+}
+.vio-opt-btn.selected {
+  border-color: #0284c7;
+  background: rgba(14, 165, 233, 0.16);
+  box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.25);
+}
+.theme-space .vio-opt-btn {
+  background: #172d52;
+  border-color: #3b5e94;
+  color: #f8fafc;
+}
+.theme-space .vio-opt-btn.selected {
+  background: #1d4479;
+  border-color: #38bdf8;
+}
+.vio-opt-letter {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: rgba(14, 165, 233, 0.18);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.vio-fill-area {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+}
+.vio-fill-label {
+  font-weight: 800;
+  font-size: 0.94rem;
+}
+.vio-fill-input-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.vio-fill-unit {
+  font-size: 1.15rem;
+  font-weight: 800;
+}
+.vio-touch-pad {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  max-width: 380px;
+}
+.vio-pad-btn {
+  width: 52px;
+  height: 46px;
+  border-radius: 12px;
+  border: 2px solid #cbd5e1;
+  background: #ffffff;
+  color: #0f172a;
+  font-size: 1.1rem;
+  font-weight: 900;
+  cursor: pointer;
+}
+.theme-space .vio-pad-btn {
+  background: #172d52;
+  border-color: #3b5e94;
+  color: #f8fafc;
+}
+
+.vio-q-nav-row {
+  margin-top: 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.vio-nav-sidebar h4 {
+  margin: 0 0 12px;
+  font-size: 0.95rem;
+}
+.vio-nav-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 7px;
+}
+.vio-nav-cell {
+  height: 38px;
+  border-radius: 10px;
+  border: 2px solid #cbd5e1;
+  background: rgba(148, 163, 184, 0.14);
+  color: inherit;
+  font-weight: 800;
+  font-size: 0.86rem;
+  cursor: pointer;
+}
+.vio-nav-cell.answered {
+  background: #0284c7;
+  border-color: #0284c7;
+  color: #ffffff;
+}
+.vio-nav-cell.flagged {
+  background: #f59e0b;
+  border-color: #d97706;
+  color: #0f172a;
+}
+.vio-nav-cell.current {
+  box-shadow: 0 0 0 3px #38bdf8;
+  transform: scale(1.06);
+}
+.vio-nav-legend {
+  margin-top: 12px;
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 0.76rem;
+  opacity: 0.85;
+}
+.leg-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  margin-right: 4px;
+}
+.leg-dot.ans { background: #0284c7; }
+.leg-dot.flg { background: #f59e0b; }
+.leg-dot.cur { background: #38bdf8; }
+
+/* Result & Review */
+.vio-result-hero {
+  text-align: center;
+}
+.vio-medal-big {
+  font-size: 3.8rem;
+  line-height: 1;
+  margin-bottom: 6px;
+}
+.vio-medal-label {
+  font-size: 1.08rem;
+  font-weight: 900;
+  margin: 4px 0 14px;
+}
+.vio-breakdown-row {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.vio-bd-pill {
+  padding: 7px 13px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.16);
+  font-size: 0.88rem;
+}
+.vio-bd-pill.reward {
+  background: rgba(245, 158, 11, 0.22);
+  color: #f59e0b;
+  font-weight: 900;
+}
+.vio-review-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 14px;
+}
+.vio-review-item {
+  padding: 14px 16px;
+  border-radius: 16px;
+  border: 2px solid #cbd5e1;
+  background: rgba(148, 163, 184, 0.08);
+}
+.vio-review-item.ok {
+  border-color: rgba(16, 185, 129, 0.5);
+}
+.vio-review-item.err {
+  border-color: rgba(239, 68, 68, 0.55);
+  background: rgba(239, 68, 68, 0.06);
+}
+.vio-review-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+.vio-review-prompt {
+  margin: 0 0 8px;
+  font-weight: 800;
+}
+.vio-review-answers {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  font-size: 0.9rem;
+  margin-bottom: 6px;
+}
+.vio-correct-ans {
+  color: #059669;
+}
+.theme-space .vio-correct-ans {
+  color: #6ee7b7;
+}
+.vio-review-exp {
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: rgba(14, 165, 233, 0.12);
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+
+@media (max-width: 900px) {
+  .vio-hero-banner,
+  .vio-room-layout {
+    grid-template-columns: 1fr;
+  }
+  .vio-mcq-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+
 
 
 

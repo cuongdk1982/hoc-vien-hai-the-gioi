@@ -128,6 +128,11 @@ export interface ChildProfile {
   vocabXp: number;
   streakShields: number;
   lastStreakRescueDate: string;
+  // VioEdu Grade 3 School-Level Exam Records
+  vioEduScores?: Record<
+    string,
+    { bestScore: number; total: number; bestSeconds: number; attempts: number; lastDate: string }
+  >;
 }
 
 export interface FamilyReward {
@@ -164,6 +169,7 @@ export type SessionCategory =
   | 'discovery'
   | 'english-studio'
   | 'stem-coding'
+  | 'vioedu-arena'
   | 'arcade';
 
 export interface StudySessionLog {

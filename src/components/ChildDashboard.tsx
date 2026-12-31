@@ -81,6 +81,7 @@ interface ChildDashboardProps {
   onOpenHoneycomb: () => void;
   onOpenThinkingMath: () => void;
   onOpenStemCoding: () => void;
+  onOpenVioEduArena: () => void;
   onOpenPracticeLab: () => void;
   onOpenEnglishStudio: () => void;
   onOpenDiscovery: () => void;
@@ -124,6 +125,7 @@ export const ChildDashboard: React.FC<ChildDashboardProps> = ({
   onOpenHoneycomb,
   onOpenThinkingMath,
   onOpenStemCoding,
+  onOpenVioEduArena,
   onOpenPracticeLab,
   onOpenEnglishStudio,
   onOpenDiscovery,
@@ -424,6 +426,40 @@ export const ChildDashboard: React.FC<ChildDashboardProps> = ({
             </div>
           </button>
         </section>
+
+        {/* Featured Grade 3 Exam Prep: Đấu Trường VioEdu Cấp Trường Lớp 3 */}
+        {child.ageTrack === 'grade3' && (
+          <section className="vio-dash-spotlight" aria-label="Ôn thi VioEdu Cấp Trường Lớp 3">
+            <div className="vio-dash-spotlight-left">
+              <div className="vio-dash-trophy">🏆</div>
+              <div>
+                <span className="vio-official-pill">
+                  ⚡ Sắp thi Cấp Trường • Đã luyện{' '}
+                  {
+                    Object.keys(child.vioEduScores || {}).filter((k) =>
+                      k.startsWith('vio3-de-')
+                    ).length
+                  }
+                  /10 đề chuẩn
+                </span>
+                <h3>Đấu Trường VioEdu Cấp Trường — Lớp 3 (Trọn Bộ 10 Đề / 300 Câu)</h3>
+                <p>
+                  Chuẩn cấu trúc <strong>vio.edu.vn</strong>: 24 Toán Tiếng Việt + 3 Toán Tiếng Anh + 3 Tiếng Việt • Có trắc nghiệm, điền đáp số, bảng số câu, lời giải chi tiết &amp; làm lại câu sai!
+                </p>
+              </div>
+            </div>
+            <button
+              id="btn-vioedu-arena"
+              className="btn-primary"
+              onClick={() => {
+                playClick(soundEnabled);
+                onOpenVioEduArena();
+              }}
+            >
+              🚀 Vào Phòng Thi VioEdu →
+            </button>
+          </section>
+        )}
 
         {/* Step 1 Highlight: Learning Subjects FIRST (5 Subjects + Quick Theory) */}
         <section id="section-subjects" className="dash-section">

@@ -52,6 +52,7 @@ import { EnglishStudio } from './components/EnglishStudio';
 import { HoneycombMath } from './components/HoneycombMath';
 import { ThinkingMathStudio } from './components/ThinkingMathStudio';
 import { StemCodingStudio } from './components/StemCodingStudio';
+import { VioEduArenaStudio } from './components/VioEduArenaStudio';
 import { PracticeSkillsLab } from './components/PracticeSkillsLab';
 import { FolkGamesStudio } from './components/FolkGamesStudio';
 import { MusicColorLab } from './components/MusicColorLab';
@@ -79,6 +80,7 @@ type Screen =
   | { view: 'honeycomb'; childId: string }
   | { view: 'thinking-math'; childId: string }
   | { view: 'stem-coding'; childId: string }
+  | { view: 'vioedu-arena'; childId: string }
   | { view: 'practice-lab'; childId: string }
   | { view: 'folk-games'; childId: string }
   | { view: 'music-color'; childId: string }
@@ -298,6 +300,7 @@ export const App: React.FC = () => {
       'quiz',
       'thinking-math',
       'stem-coding',
+      'vioedu-arena',
       'honeycomb',
       'writing',
       'balance',
@@ -902,6 +905,99 @@ export const App: React.FC = () => {
     });
   };
 
+  const handleFinishVioEduExam = (
+    childId: string,
+    payload: {
+      examId: string;
+      correct: number;
+      total: number;
+      elapsedSeconds: number;
+      earned: number;
+    }
+  ) => {
+    const today = todayKey();
+    const curWeek = currentWeekKey();
+    const isRetryRun = payload.examId.endsWith('-retry');
+
+    commitState((prev) => {
+      const target = prev.children.find((c) => c.id === childId);
+      return {
+        ...prev,
+        children: prev.children.map((c) => {
+          if (c.id !== childId) return c;
+          const mission = ensureTodayMission(c.dailyMission);
+          const math = c.subjectStats.math;
+          const sameWeek = c.weekKey === curWeek;
+          const nextStreak =
+            c.lastStudyDate === today ? c.streakDays : Math.max(1, c.streakDays + 1);
+
+          const prevScores = { ...(c.vioEduScores || {}) };
+          if (!isRetryRun) {
+            const old = prevScores[payload.examId];
+            const isBetter =
+              !old ||
+              payload.correct > old.bestScore ||
+              (payload.correct === old.bestScore &&
+                payload.elapsedSeconds < old.bestSeconds);
+            prevScores[payload.examId] = {
+              bestScore: isBetter ? payload.correct : old.bestScore,
+              total: payload.total,
+              bestSeconds: isBetter ? payload.elapsedSeconds : old.bestSeconds,
+              attempts: (old?.attempts || 0) + 1,
+              lastDate: today,
+            };
+          }
+
+          return {
+            ...c,
+            currency: c.currency + payload.earned,
+            totalEarned: c.totalEarned + payload.earned,
+            streakDays: nextStreak,
+            lastStudyDate: today,
+            clawTickets: (c.clawTickets || 0) + (payload.correct >= 15 ? 1 : 0),
+            spinTickets: c.spinTickets + (payload.correct >= 24 ? 1 : 0),
+            weekKey: curWeek,
+            weeklyActivityPoints:
+              (sameWeek ? c.weeklyActivityPoints || 0 : 0) + payload.correct * 2,
+            claimedWeeklyChests: sameWeek ? c.claimedWeeklyChests || [] : [],
+            pet: { ...c.pet, food: c.pet.food + Math.floor(payload.correct / 5) },
+            vioEduScores: prevScores,
+            subjectStats: {
+              ...c.subjectStats,
+              math: {
+                attempted: math.attempted + payload.total,
+                correct: math.correct + payload.correct,
+                lessonsCompleted: math.lessonsCompleted + 1,
+              },
+            },
+            dailyMission: {
+              ...mission,
+              questionsAnsweredToday: mission.questionsAnsweredToday + payload.total,
+              correctToday: mission.correctToday + payload.correct,
+              lessonsCompletedToday: mission.lessonsCompletedToday + 1,
+              subjectsStudiedToday: Array.from(
+                new Set([...mission.subjectsStudiedToday, 'math' as SubjectId])
+              ),
+            },
+          };
+        }),
+        sessions: [
+          {
+            id: `vioedu-${Date.now()}`,
+            childId,
+            childName: target?.name || 'Bé',
+            subject: 'vioedu-arena' as const,
+            correct: payload.correct,
+            total: payload.total,
+            earned: payload.earned,
+            timestamp: Date.now(),
+          },
+          ...prev.sessions,
+        ].slice(0, 120),
+      };
+    });
+  };
+
   const handleToggleSaveWord = (childId: string, word: string) => {
     const clean = word.trim().toLowerCase();
     if (!clean) return;
@@ -1008,6 +1104,7 @@ export const App: React.FC = () => {
           onOpenHoneycomb={() => setScreen({ view: 'honeycomb', childId: activeChild.id })}
           onOpenThinkingMath={() => setScreen({ view: 'thinking-math', childId: activeChild.id })}
           onOpenStemCoding={() => setScreen({ view: 'stem-coding', childId: activeChild.id })}
+          onOpenVioEduArena={() => setScreen({ view: 'vioedu-arena', childId: activeChild.id })}
           onOpenPracticeLab={() => setScreen({ view: 'practice-lab', childId: activeChild.id })}
           onOpenEnglishStudio={() => setScreen({ view: 'english-studio', childId: activeChild.id })}
           onOpenDiscovery={() => setScreen({ view: 'discovery', childId: activeChild.id })}
@@ -1092,6 +1189,15 @@ export const App: React.FC = () => {
           onAwardLearning={(correct, total, earned) =>
             handleGenericLabAward(activeChild.id, 'stem-coding', 'logic', correct, total, earned)
           }
+        />
+      )}
+
+      {screen.view === 'vioedu-arena' && activeChild && (
+        <VioEduArenaStudio
+          child={activeChild}
+          soundEnabled={familyState.soundEnabled}
+          onBack={() => setScreen({ view: 'dashboard', childId: activeChild.id })}
+          onFinishExam={(payload) => handleFinishVioEduExam(activeChild.id, payload)}
         />
       )}
 

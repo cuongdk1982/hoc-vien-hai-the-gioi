@@ -1308,6 +1308,20 @@ export function buildTopicPracticeExam(topic: string): VioEduExam {
   };
 }
 
+export function buildCustomFilteredVioEduExam(includedTopics: string[], maxCount = 30): VioEduExam {
+  const allowed = new Set(includedTopics);
+  const pool = ALL_VIOEDU_QUESTIONS.filter((q) => allowed.has(q.topic));
+  const shuffled = [...pool].sort(() => Math.random() - 0.5).slice(0, Math.min(maxCount, pool.length));
+  return {
+    id: 'vio3-custom-filter',
+    number: 0,
+    title: `Đề Ôn Tự Chọn (${shuffled.length} câu • ${includedTopics.length}/10 chuyên đề)`,
+    subtitle: 'Đã bỏ các chuyên đề lớp chưa học theo lựa chọn của bố mẹ',
+    difficultyLabel: 'Đề lọc theo tiến độ lớp',
+    questions: shuffled,
+  };
+}
+
 export function getVioMedal(score: number, total: number): {
   emoji: string;
   label: string;

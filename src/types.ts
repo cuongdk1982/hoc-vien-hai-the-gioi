@@ -133,6 +133,8 @@ export interface ChildProfile {
     string,
     { bestScore: number; total: number; bestSeconds: number; attempts: number; lastDate: string }
   >;
+  // HocZui Upgrades: World Travel Photo Album
+  travelAlbumIds?: string[];
 }
 
 export interface FamilyReward {

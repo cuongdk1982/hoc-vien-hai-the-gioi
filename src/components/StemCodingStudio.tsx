@@ -7,6 +7,7 @@ import {
   MysteryBeadsGame,
   ScienceBalanceGame,
 } from './StemScienceAndShip';
+import { KidsAiStudio } from './KidsAiStudio';
 import { playClick, stopSpeaking } from '../utils/sound';
 
 interface StemCodingStudioProps {
@@ -25,7 +26,7 @@ export const StemCodingStudio: React.FC<StemCodingStudioProps> = ({
   const isSpace = child.theme === 'space';
   const currencyEmoji = isSpace ? '💎' : '⭐';
 
-  const [tab, setTab] = useState<'robot' | 'balance' | 'beads' | 'ship'>('robot');
+  const [tab, setTab] = useState<'robot' | 'ai' | 'balance' | 'beads' | 'ship'>('robot');
   const [rewardToast, setRewardToast] = useState<string>('');
 
   useEffect(() => () => stopSpeaking(), []);
@@ -57,7 +58,7 @@ export const StemCodingStudio: React.FC<StemCodingStudioProps> = ({
         </button>
         <h2>
           <Cpu size={20} style={{ verticalAlign: 'middle', marginRight: 6 }} />
-          🤖 Đảo Lập Trình Robot &amp; STEM ({child.ageTrack === 'age6' ? '5 tuổi' : 'Lớp 3'})
+          🤖 Đảo Lập Trình Robot, AI &amp; STEM ({child.ageTrack === 'age6' ? '5 tuổi' : 'Lớp 3'})
         </h2>
         <div className="metric-pill highlight-currency">
           <span>{currencyEmoji}</span>
@@ -74,7 +75,17 @@ export const StemCodingStudio: React.FC<StemCodingStudioProps> = ({
             setTab('robot');
           }}
         >
-          🤖 Đảo Robot Lập Trình &amp; Sửa Lỗi
+          🤖 Robot Lập Trình &amp; Sửa Lỗi
+        </button>
+        <button
+          id="stem-tab-ai"
+          className={`mode-pill-btn ${tab === 'ai' ? 'active' : ''}`}
+          onClick={() => {
+            playClick(soundEnabled);
+            setTab('ai');
+          }}
+        >
+          🧠 Khám Phá AI Nhí (Vẽ &amp; Dạy Robot)
         </button>
         <button
           id="stem-tab-balance"
@@ -84,7 +95,7 @@ export const StemCodingStudio: React.FC<StemCodingStudioProps> = ({
             setTab('balance');
           }}
         >
-          ⚖️ Cân Khoa Học (Nhỏ Mà Nặng)
+          ⚖️ Cân Khoa Học
         </button>
         <button
           id="stem-tab-beads"
@@ -94,7 +105,7 @@ export const StemCodingStudio: React.FC<StemCodingStudioProps> = ({
             setTab('beads');
           }}
         >
-          📿 Chuỗi Hạt Bí Ẩn (DOK 4)
+          📿 Chuỗi Hạt Bí Ẩn
         </button>
         <button
           id="stem-tab-ship"
@@ -104,7 +115,7 @@ export const StemCodingStudio: React.FC<StemCodingStudioProps> = ({
             setTab('ship');
           }}
         >
-          {isSpace ? '🚀 Tàu Vũ Trụ Bắn Bóng' : '🏴‍☠️ Tàu Bắn Bóng Biết Dừng'}
+          {isSpace ? '🚀 Tàu Bắn Bóng' : '🏴‍☠️ Tàu Bắn Bóng'}
         </button>
       </div>
 
@@ -123,6 +134,14 @@ export const StemCodingStudio: React.FC<StemCodingStudioProps> = ({
             isSpace={isSpace}
             soundEnabled={soundEnabled}
             onFinishIsland={handleFinishIsland}
+          />
+        )}
+        {tab === 'ai' && (
+          <KidsAiStudio
+            ageTrack={child.ageTrack}
+            isSpace={isSpace}
+            soundEnabled={soundEnabled}
+            onComplete={handleFinishIsland}
           />
         )}
         {tab === 'balance' && (

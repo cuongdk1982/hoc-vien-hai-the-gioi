@@ -1250,6 +1250,14 @@ export const App: React.FC = () => {
           onAwardLearning={(correct, total, earned) =>
             handleGenericLabAward(activeChild.id, 'discovery', 'logic', correct, total, earned)
           }
+          onCollectTravelPhoto={(stopId, earned) => {
+            updateChildById(activeChild.id, (c) => ({
+              ...c,
+              currency: c.currency + earned,
+              totalEarned: c.totalEarned + earned,
+              travelAlbumIds: Array.from(new Set([...(c.travelAlbumIds || []), stopId])),
+            }));
+          }}
         />
       )}
 

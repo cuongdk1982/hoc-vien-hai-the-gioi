@@ -16,6 +16,8 @@ import {
   SolarPlanet,
   WORLD_COUNTRIES,
 } from '../data/discoveryLabData';
+import { VirtualScienceLabs } from './VirtualScienceLabs';
+import { WorldTravelAlbum } from './WorldTravelAlbum';
 import { playClick, playCorrect, playFanfare, playWrong, speakText, stopSpeaking } from '../utils/sound';
 
 interface DiscoveryLabProps {
@@ -23,6 +25,7 @@ interface DiscoveryLabProps {
   soundEnabled: boolean;
   onBack: () => void;
   onAwardLearning: (correct: number, total: number, earned: number, label: string) => void;
+  onCollectTravelPhoto?: (stopId: string, earned: number) => void;
 }
 
 export const DiscoveryLab: React.FC<DiscoveryLabProps> = ({
@@ -30,11 +33,12 @@ export const DiscoveryLab: React.FC<DiscoveryLabProps> = ({
   soundEnabled,
   onBack,
   onAwardLearning,
+  onCollectTravelPhoto,
 }) => {
   const isSpace = child.theme === 'space';
   const currencyEmoji = isSpace ? '💎' : '⭐';
 
-  const [tab, setTab] = useState<'globe' | 'solar' | 'size'>(isSpace ? 'solar' : 'globe');
+  const [tab, setTab] = useState<'labs' | 'travel' | 'globe' | 'solar' | 'size'>('labs');
 
   // Globe state
   const [selectedCountry, setSelectedCountry] = useState<CountryPin>(WORLD_COUNTRIES[0]);
@@ -172,6 +176,26 @@ export const DiscoveryLab: React.FC<DiscoveryLabProps> = ({
 
       <div className="lab-tabs-bar">
         <button
+          id="lab-tab-labs"
+          className={`mode-pill-btn ${tab === 'labs' ? 'active' : ''}`}
+          onClick={() => {
+            playClick(soundEnabled);
+            setTab('labs');
+          }}
+        >
+          🔬 6 Thí Nghiệm Ảo
+        </button>
+        <button
+          id="lab-tab-travel"
+          className={`mode-pill-btn ${tab === 'travel' ? 'active' : ''}`}
+          onClick={() => {
+            playClick(soundEnabled);
+            setTab('travel');
+          }}
+        >
+          ✈️ Du Lịch &amp; Album ({(child.travelAlbumIds || []).length}/6)
+        </button>
+        <button
           id="lab-tab-globe"
           className={`mode-pill-btn ${tab === 'globe' ? 'active' : ''}`}
           onClick={() => {
@@ -179,7 +203,7 @@ export const DiscoveryLab: React.FC<DiscoveryLabProps> = ({
             setTab('globe');
           }}
         >
-          <Globe2 size={16} /> 🌍 Quả Địa Cầu &amp; Quốc Kỳ
+          <Globe2 size={16} /> 🌍 Địa Cầu &amp; Quốc Kỳ
         </button>
         <button
           id="lab-tab-solar"
@@ -189,7 +213,7 @@ export const DiscoveryLab: React.FC<DiscoveryLabProps> = ({
             setTab('solar');
           }}
         >
-          🪐 Hệ Mặt Trời Chuyển Động
+          🪐 Hệ Mặt Trời
         </button>
         <button
           id="lab-tab-size"
@@ -202,6 +226,35 @@ export const DiscoveryLab: React.FC<DiscoveryLabProps> = ({
           <Ruler size={16} /> 📏 So Sánh Kích Thước
         </button>
       </div>
+
+      {/* NEW TAB: 6 INTERACTIVE VIRTUAL SCIENCE LABS */}
+      {tab === 'labs' && (
+        <main className="lab-main-wrap">
+          <VirtualScienceLabs
+            ageTrack={child.ageTrack}
+            isSpace={isSpace}
+            soundEnabled={soundEnabled}
+            onAwardLearning={onAwardLearning}
+          />
+        </main>
+      )}
+
+      {/* NEW TAB: WORLD TRAVEL & SOUVENIR PHOTO ALBUM */}
+      {tab === 'travel' && (
+        <main className="lab-main-wrap">
+          <WorldTravelAlbum
+            child={child}
+            soundEnabled={soundEnabled}
+            onCollectPhoto={(stopId, earned) => {
+              if (onCollectTravelPhoto) {
+                onCollectTravelPhoto(stopId, earned);
+              } else {
+                onAwardLearning(1, 1, earned, `Du lịch ${stopId}`);
+              }
+            }}
+          />
+        </main>
+      )}
 
       {/* TAB 1: INTERACTIVE WORLD GLOBE & FLAG QUIZ */}
       {tab === 'globe' && (

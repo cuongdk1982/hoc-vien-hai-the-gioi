@@ -128,6 +128,9 @@ export const LearningQuiz: React.FC<LearningQuizProps> = ({
   );
   const [difficulty, setDifficulty] = useState<'all' | 'basic' | 'advanced'>('all');
   const [showTheory, setShowTheory] = useState(false);
+  const [karaokeEnabled, setKaraokeEnabled] = useState<boolean>(child.ageTrack === 'age6');
+  const [karaokeWordIdx, setKaraokeWordIdx] = useState<number>(-1);
+  const karaokeTimerRef = useRef<number | null>(null);
 
   const tierBefore = useMemo(
     () => getUnlockedCreativeTier(child, unlockCorrectStep, lockCreativeByLearning),
@@ -293,19 +296,54 @@ export const LearningQuiz: React.FC<LearningQuizProps> = ({
     return () => window.clearInterval(t);
   }, [cooldownSec]);
 
-  // Auto-read aloud for 6yo child (and English vocab)
+  const clearKaraoke = () => {
+    if (karaokeTimerRef.current !== null) {
+      window.clearInterval(karaokeTimerRef.current);
+      karaokeTimerRef.current = null;
+    }
+    setKaraokeWordIdx(-1);
+  };
+
+  const triggerKaraokeRead = (promptText: string) => {
+    clearKaraoke();
+    if (!karaokeEnabled) return;
+    const words = promptText.trim().split(/\s+/).filter(Boolean);
+    if (words.length === 0) return;
+    let idx = 0;
+    setKaraokeWordIdx(0);
+    karaokeTimerRef.current = window.setInterval(() => {
+      idx += 1;
+      if (idx >= words.length) {
+        if (karaokeTimerRef.current !== null) {
+          window.clearInterval(karaokeTimerRef.current);
+          karaokeTimerRef.current = null;
+        }
+        setKaraokeWordIdx(words.length - 1);
+      } else {
+        setKaraokeWordIdx(idx);
+      }
+    }, 290);
+  };
+
+  // Auto-read aloud for 6yo child (and English vocab) + Karaoke highlight
   useEffect(() => {
+    clearKaraoke();
     if (!current || finished || playMode === 'memory') return;
     if (child.ageTrack === 'age6') {
       if (current.englishSpeech) {
         speakText(current.englishSpeech, 'en-US', soundEnabled);
+        triggerKaraokeRead(current.prompt);
       } else {
         speakText(current.speechText || current.prompt, 'vi-VN', soundEnabled);
+        triggerKaraokeRead(current.prompt);
       }
     }
-    return () => stopSpeaking();
+    return () => {
+      clearKaraoke();
+      stopSpeaking();
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [current?.id, finished, child.ageTrack, soundEnabled, playMode]);
+  }, [current?.id, finished, child.ageTrack, soundEnabled, playMode, karaokeEnabled]);
 
   // Build 3-lane options for Racing mode (always includes the correct option + 2 distractors)
   const raceLaneOptions = useMemo(() => {
@@ -480,6 +518,7 @@ export const LearningQuiz: React.FC<LearningQuizProps> = ({
   const handleReadVietnamese = () => {
     if (!current) return;
     speakText(current.speechText || current.prompt, 'vi-VN', soundEnabled);
+    triggerKaraokeRead(current.prompt);
   };
 
   const handleReadEnglish = () => {
@@ -839,7 +878,27 @@ export const LearningQuiz: React.FC<LearningQuizProps> = ({
             )}
 
             <div className="quiz-prompt-row">
-              <h2 className="quiz-prompt">{current.prompt}</h2>
+              <h2 className="quiz-prompt">
+                {karaokeEnabled && karaokeWordIdx >= 0
+                  ? current.prompt
+                      .trim()
+                      .split(/\s+/)
+                      .map((word, wi) => (
+                        <span
+                          key={wi}
+                          className={`karaoke-word ${
+                            wi < karaokeWordIdx
+                              ? 'spoken'
+                              : wi === karaokeWordIdx
+                              ? 'active'
+                              : 'upcoming'
+                          }`}
+                        >
+                          {word}{' '}
+                        </span>
+                      ))
+                  : current.prompt}
+              </h2>
               <div className="speak-btn-group">
                 <button
                   id="btn-quiz-speak"
@@ -849,6 +908,22 @@ export const LearningQuiz: React.FC<LearningQuizProps> = ({
                 >
                   <Volume2 size={20} />
                   <span>Đọc Tiếng Việt</span>
+                </button>
+                <button
+                  id="btn-toggle-karaoke"
+                  type="button"
+                  className={`mini-chip-btn ${karaokeEnabled ? 'active' : ''}`}
+                  onClick={() => {
+                    playClick(soundEnabled);
+                    setKaraokeEnabled((v) => {
+                      const next = !v;
+                      if (!next) clearKaraoke();
+                      return next;
+                    });
+                  }}
+                  title="Chữ tự động sáng chạy theo giọng đọc"
+                >
+                  🎤 {karaokeEnabled ? 'Chữ sáng: BẬT' : 'Chữ sáng: TẮT'}
                 </button>
                 {current.englishSpeech && (
                   <button

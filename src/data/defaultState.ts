@@ -348,6 +348,7 @@ export function migrateFamilyState(saved: Partial<FamilyState>): FamilyState {
             typeof c.lastStreakRescueDate === 'string' ? c.lastStreakRescueDate : '',
           vioEduScores:
             c.vioEduScores && typeof c.vioEduScores === 'object' ? c.vioEduScores : {},
+          travelAlbumIds: Array.isArray(c.travelAlbumIds) ? c.travelAlbumIds : [],
         };
       }
     ),

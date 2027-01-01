@@ -605,11 +605,11 @@ export const ChildDashboard: React.FC<ChildDashboardProps> = ({
                 <Cpu size={24} />
               </div>
               <div className="practice-body">
-                <strong>🤖 Đảo Lập Trình Robot &amp; STEM</strong>
+                <strong>🤖 Đảo Robot, AI Nhí &amp; STEM</strong>
                 <small>
                   {child.ageTrack === 'age6'
-                    ? 'Lập trình Robot 4×4, Cân Nhỏ Mà Nặng, Chuỗi Hạt DOK 4 & Tàu Bắn Bóng biết dừng!'
-                    : 'Lập trình Robot 5×5 + Sửa lỗi Debugging, Cân Khoa Học, Chuỗi Hạt DOK 4 & Tàu Bội Số!'}
+                    ? 'Lập trình Robot, Bé Vẽ – AI Đoán, Tìm Thẻ Dạy Sai, Cân Khoa Học & Tàu Bắn Bóng!'
+                    : 'Lập trình Robot + Sửa lỗi, Học AI Nhí (Vẽ & Dạy Robot), Cân Khoa Học & Chuỗi Hạt DOK 4!'}
                 </small>
               </div>
             </button>
@@ -708,8 +708,8 @@ export const ChildDashboard: React.FC<ChildDashboardProps> = ({
                 <Globe2 size={24} />
               </div>
               <div className="practice-body">
-                <strong>🌍 Phòng Lab Địa Cầu &amp; Vũ Trụ</strong>
-                <small>Quả Địa Cầu 22 nước song ngữ, Hệ Mặt Trời quay &amp; So sánh kích thước!</small>
+                <strong>🔬 Phòng Thí Nghiệm Ảo &amp; Du Lịch Thế Giới</strong>
+                <small>6 thí nghiệm (Nổi-Chìm, Nam châm, Mạch điện, Cắt bánh, Ngày-Đêm, Đá-Nước-Hơi), Du lịch &amp; Album Ảnh!</small>
               </div>
             </button>
 
@@ -725,8 +725,8 @@ export const ChildDashboard: React.FC<ChildDashboardProps> = ({
                 <Gamepad2 size={24} />
               </div>
               <div className="practice-body">
-                <strong>🎮 Triệu Phú, Đuổi Hình &amp; Gõ 10 Ngón</strong>
-                <small>Ai Là Triệu Phú Nhí, Đuổi Hình Bắt Chữ, Ghép Chữ &amp; Tập gõ 10 ngón!</small>
+                <strong>🏰 Thủ Thành, Trí Não &amp; Triệu Phú Nhí</strong>
+                <small>Thủ Thành Học Bài, Bắn Thiên Thạch/Nốt Nhạc, Rót Nước Màu, Sudoku Nhí, 2048 &amp; Gõ 10 Ngón!</small>
               </div>
             </button>
 

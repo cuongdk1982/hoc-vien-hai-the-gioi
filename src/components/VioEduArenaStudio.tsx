@@ -7,9 +7,11 @@ import {
   CheckCircle2,
   Clock,
   Flag,
+  Printer,
   RotateCcw,
   Send,
   Shuffle,
+  SlidersHorizontal,
   Sparkles,
   XCircle,
 } from 'lucide-react';
@@ -20,6 +22,7 @@ import {
   VIO_TOPICS,
   VioEduExam,
   VioEduQuestion,
+  buildCustomFilteredVioEduExam,
   buildRandomVioEduExam,
   buildTopicPracticeExam,
   getVioMedal,
@@ -74,6 +77,104 @@ function formatCorrectAnswer(q: VioEduQuestion): string {
   return q.fillUnit ? `${q.fillAnswer} ${q.fillUnit}` : String(q.fillAnswer || '');
 }
 
+function escapeHtml(s: string): string {
+  return s
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function printVioEduExamSheet(exam: VioEduExam): void {
+  const win = window.open('', '_blank', 'width=920,height=740');
+  if (!win) {
+    window.alert('Trình duyệt đang chặn cửa sổ bật lên (pop-up). Bố mẹ cho phép mở cửa sổ in để in đề ra giấy nhé!');
+    return;
+  }
+  const letters = ['A', 'B', 'C', 'D'];
+  const qRows = exam.questions
+    .map((q, idx) => {
+      const secTag =
+        q.section === 'math-vi'
+          ? 'Toán TV'
+          : q.section === 'math-en'
+          ? 'Math EN'
+          : 'Tiếng Việt';
+      const body =
+        q.kind === 'mcq' && q.options
+          ? `<div class="opts">${q.options
+              .map((o, i) => `<span><strong>${letters[i]}.</strong> ${escapeHtml(o)}</span>`)
+              .join('')}</div>`
+          : `<div class="fill-line">👉 Đáp số: .................................... ${escapeHtml(q.fillUnit || '')}</div>`;
+      return `<div class="q-item">
+        <div class="q-title"><strong>Câu ${idx + 1}</strong> <em>[${secTag}]</em>: ${escapeHtml(q.prompt)}</div>
+        ${body}
+      </div>`;
+    })
+    .join('');
+
+  const ansRows = exam.questions
+    .map(
+      (q, idx) => `<tr>
+        <td><strong>Câu ${idx + 1}</strong></td>
+        <td><strong>${escapeHtml(formatCorrectAnswer(q))}</strong></td>
+        <td>${escapeHtml(q.explanation)}</td>
+      </tr>`
+    )
+    .join('');
+
+  win.document.write(`<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <title>In Đề Thi — ${escapeHtml(exam.title)}</title>
+  <style>
+    body { font-family: Arial, Helvetica, sans-serif; color: #111827; padding: 20px 28px; line-height: 1.45; font-size: 13.5px; }
+    .hdr { border-bottom: 2px solid #1e3a8a; padding-bottom: 10px; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+    .hdr h1 { margin: 0 0 4px; font-size: 18px; color: #1e3a8a; }
+    .meta-box { border: 1.5px solid #475569; padding: 8px 12px; border-radius: 8px; min-width: 220px; font-size: 12.5px; }
+    .q-item { margin-bottom: 11px; page-break-inside: avoid; }
+    .q-title em { color: #475569; font-style: normal; font-size: 11.5px; }
+    .opts { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 18px; margin-top: 4px; padding-left: 14px; }
+    .fill-line { margin-top: 5px; padding-left: 14px; font-weight: 600; color: #1f2937; }
+    .ans-page { page-break-before: always; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 12.5px; }
+    th, td { border: 1px solid #cbd5e1; padding: 6px 8px; text-align: left; vertical-align: top; }
+    th { background: #eff6ff; color: #1e3a8a; }
+    .no-print { margin-bottom: 14px; }
+    .no-print button { background: #2563eb; color: #fff; border: none; padding: 9px 16px; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 14px; }
+    @media print { .no-print { display: none; } body { padding: 0; } }
+  </style>
+</head>
+<body>
+  <div class="no-print">
+    <button onclick="window.print()">🖨️ Bấm để In Đề Thi (A4)</button>
+  </div>
+  <div class="hdr">
+    <div>
+      <h1>PHIẾU THI THỬ VIOEDU CẤP TRƯỜNG — LỚP 3</h1>
+      <div><strong>${escapeHtml(exam.title)}</strong> (${exam.questions.length} câu • Thời gian: 30 phút)</div>
+      <div style="color:#475569;font-size:12px;">Học Viện Hai Thế Giới — Kho ôn luyện chuẩn cấu trúc vio.edu.vn</div>
+    </div>
+    <div class="meta-box">
+      <div>Họ và tên: .....................................</div>
+      <div>Ngày làm: ....../....../202....</div>
+      <div>Điểm số: ........... / ${exam.questions.length}</div>
+    </div>
+  </div>
+  ${qRows}
+  <div class="ans-page">
+    <h2 style="color:#1e3a8a;margin-top:0;">🔑 TỜ ĐÁP ÁN &amp; LỜI GIẢI CHI TIẾT — ${escapeHtml(exam.title)}</h2>
+    <table>
+      <thead><tr><th style="width:65px;">Câu</th><th style="width:150px;">Đáp án đúng</th><th>Lời giải hướng dẫn cho bé</th></tr></thead>
+      <tbody>${ansRows}</tbody>
+    </table>
+  </div>
+</body>
+</html>`);
+  win.document.close();
+}
+
 export const VioEduArenaStudio: React.FC<VioEduArenaStudioProps> = ({
   child,
   soundEnabled,
@@ -87,6 +188,8 @@ export const VioEduArenaStudio: React.FC<VioEduArenaStudioProps> = ({
   // Lobby state
   const [lobbyTab, setLobbyTab] = useState<'exams' | 'topics'>('exams');
   const [timerMinutes, setTimerMinutes] = useState<20 | 30 | 0>(30);
+  const [showTopicFilter, setShowTopicFilter] = useState(false);
+  const [includedTopics, setIncludedTopics] = useState<string[]>([...VIO_TOPICS]);
 
   // Active exam state
   const [phase, setPhase] = useState<'lobby' | 'taking' | 'result'>('lobby');
@@ -291,8 +394,89 @@ export const VioEduArenaStudio: React.FC<VioEduArenaStudioProps> = ({
               >
                 <Shuffle size={16} /> Bốc Đề Thi Thử Ngẫu Nhiên (30 câu)
               </button>
+              <button
+                id="btn-vio-toggle-filter"
+                type="button"
+                className="btn-secondary-sm"
+                style={{ marginTop: 6, width: '100%', justifyContent: 'center' }}
+                onClick={() => {
+                  playClick(soundEnabled);
+                  setShowTopicFilter((v) => !v);
+                }}
+              >
+                <SlidersHorizontal size={15} /> Bỏ bớt chuyên đề lớp chưa học ({includedTopics.length}/10)
+              </button>
             </div>
           </div>
+
+          {showTopicFilter && (
+            <div className="hz-filter-drawer" id="vio-topic-filter-drawer">
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: 10 }}>
+                <strong>✅ Chọn các chuyên đề trên lớp con ĐÃ HỌC (bỏ tích phần chưa học):</strong>
+                <div style={{ display: 'flex', gap: 6 }}>
+                  <button
+                    type="button"
+                    className="mini-chip-btn"
+                    onClick={() => setIncludedTopics([...VIO_TOPICS])}
+                  >
+                    Chọn tất cả
+                  </button>
+                  <button
+                    type="button"
+                    className="mini-chip-btn"
+                    onClick={() => setIncludedTopics(VIO_TOPICS.slice(0, 5))}
+                  >
+                    Chỉ 5 phần cơ bản
+                  </button>
+                </div>
+              </div>
+              <div className="hz-filter-checks">
+                {VIO_TOPICS.map((t, ti) => {
+                  const checked = includedTopics.includes(t);
+                  return (
+                    <label key={t} className={`hz-check-pill ${checked ? 'checked' : ''}`}>
+                      <input
+                        id={`vio-filter-chk-${ti}`}
+                        type="checkbox"
+                        checked={checked}
+                        onChange={() => {
+                          playClick(soundEnabled);
+                          setIncludedTopics((prev) =>
+                            prev.includes(t)
+                              ? prev.length > 1
+                                ? prev.filter((x) => x !== t)
+                                : prev
+                              : [...prev, t]
+                          );
+                        }}
+                      />
+                      <span>{t}</span>
+                    </label>
+                  );
+                })}
+              </div>
+              <div style={{ display: 'flex', gap: 10, marginTop: 12, flexWrap: 'wrap' }}>
+                <button
+                  id="btn-vio-filtered-exam"
+                  type="button"
+                  className="btn-primary-sm"
+                  onClick={() => startExam(buildCustomFilteredVioEduExam(includedTopics, 30))}
+                >
+                  🚀 Tạo Đề Thi Theo {includedTopics.length} Chuyên Đề Đã Chọn →
+                </button>
+                <button
+                  id="btn-vio-print-filtered"
+                  type="button"
+                  className="btn-secondary-sm"
+                  onClick={() =>
+                    printVioEduExamSheet(buildCustomFilteredVioEduExam(includedTopics, 30))
+                  }
+                >
+                  <Printer size={15} /> In Đề Tự Chọn Ra Giấy
+                </button>
+              </div>
+            </div>
+          )}
 
           <div className="lab-subbar">
             <div className="continent-chips">
@@ -344,15 +528,29 @@ export const VioEduArenaStudio: React.FC<VioEduArenaStudioProps> = ({
                         <span className="vio-score-chip pending">Chưa thi thử</span>
                       )}
                     </div>
-                    <button
-                      id={`btn-start-${ex.id}`}
-                      type="button"
-                      className="btn-primary-sm"
-                      style={{ width: '100%', justifyContent: 'center' }}
-                      onClick={() => startExam(ex)}
-                    >
-                      {rec ? '🔁 Thi lại phá kỷ lục →' : '🚀 Bắt đầu làm đề →'}
-                    </button>
+                    <div style={{ display: 'flex', gap: 8 }}>
+                      <button
+                        id={`btn-start-${ex.id}`}
+                        type="button"
+                        className="btn-primary-sm"
+                        style={{ flex: 1, justifyContent: 'center' }}
+                        onClick={() => startExam(ex)}
+                      >
+                        {rec ? '🔁 Thi lại →' : '🚀 Làm đề →'}
+                      </button>
+                      <button
+                        id={`btn-print-${ex.id}`}
+                        type="button"
+                        className="btn-secondary-sm"
+                        title="In đề thi ra giấy A4 kèm tờ đáp án"
+                        onClick={() => {
+                          playClick(soundEnabled);
+                          printVioEduExamSheet(ex);
+                        }}
+                      >
+                        <Printer size={15} /> In đề
+                      </button>
+                    </div>
                   </div>
                 );
               })}
@@ -689,6 +887,17 @@ export const VioEduArenaStudio: React.FC<VioEduArenaStudioProps> = ({
                         <RotateCcw size={16} /> Làm lại ngay {resultStats.wrongItems.length} câu sai!
                       </button>
                     )}
+                    <button
+                      id="btn-vio-print-result"
+                      type="button"
+                      className="btn-secondary-sm"
+                      onClick={() => {
+                        playClick(soundEnabled);
+                        printVioEduExamSheet(activeExam);
+                      }}
+                    >
+                      <Printer size={16} /> In đề &amp; đáp án
+                    </button>
                     <button
                       type="button"
                       className="btn-secondary-sm"

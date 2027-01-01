@@ -20,6 +20,8 @@ import {
   UNSCRAMBLE_WORDS,
   getFingerZone,
 } from '../data/arcadeGamesData';
+import { StrategyQuizGames } from './StrategyQuizGames';
+import { BrainPuzzlesArcade } from './BrainPuzzlesArcade';
 import { playClick, playCorrect, playFanfare, playPop, playWrong, speakText } from '../utils/sound';
 
 interface GameArcadeHubProps {
@@ -42,7 +44,7 @@ export const GameArcadeHub: React.FC<GameArcadeHubProps> = ({
   const isSpace = child.theme === 'space';
   const currencyEmoji = isSpace ? '💎' : '⭐';
 
-  const [tab, setTab] = useState<'millionaire' | 'wordplay' | 'typing'>('millionaire');
+  const [tab, setTab] = useState<'strategy' | 'brain' | 'millionaire' | 'wordplay' | 'typing'>('strategy');
 
   // ===== 1. AI LÀ TRIỆU PHÚ NHÍ =====
   const [mSeed, setMSeed] = useState(0);
@@ -269,6 +271,26 @@ export const GameArcadeHub: React.FC<GameArcadeHubProps> = ({
 
       <div className="lab-tabs-bar">
         <button
+          id="arcade-tab-strategy"
+          className={`mode-pill-btn ${tab === 'strategy' ? 'active' : ''}`}
+          onClick={() => {
+            playClick(soundEnabled);
+            setTab('strategy');
+          }}
+        >
+          🏰 Thủ Thành &amp; {isSpace ? 'Thiên Thạch' : 'Nốt Nhạc'}
+        </button>
+        <button
+          id="arcade-tab-brain"
+          className={`mode-pill-btn ${tab === 'brain' ? 'active' : ''}`}
+          onClick={() => {
+            playClick(soundEnabled);
+            setTab('brain');
+          }}
+        >
+          🧠 Rót Nước • Sudoku • 2048
+        </button>
+        <button
           id="arcade-tab-millionaire"
           className={`mode-pill-btn ${tab === 'millionaire' ? 'active' : ''}`}
           onClick={() => {
@@ -276,7 +298,7 @@ export const GameArcadeHub: React.FC<GameArcadeHubProps> = ({
             setTab('millionaire');
           }}
         >
-          <Trophy size={16} /> 💰 Ai Là Triệu Phú Nhí
+          <Trophy size={16} /> 💰 Triệu Phú Nhí
         </button>
         <button
           id="arcade-tab-wordplay"
@@ -296,9 +318,33 @@ export const GameArcadeHub: React.FC<GameArcadeHubProps> = ({
             setTab('typing');
           }}
         >
-          <Keyboard size={16} /> ⌨️ Luyện Gõ 10 Ngón
+          <Keyboard size={16} /> ⌨️ Gõ 10 Ngón
         </button>
       </div>
+
+      {/* NEW GAME: TOWER DEFENSE & METEOR/PIANO QUIZ */}
+      {tab === 'strategy' && (
+        <main className="lab-main-wrap">
+          <StrategyQuizGames
+            child={child}
+            customQuestions={customQuestions}
+            soundEnabled={soundEnabled}
+            onAwardLearning={onAwardLearning}
+          />
+        </main>
+      )}
+
+      {/* NEW GAME: BRAIN PUZZLES (WATER SORT, SUDOKU, 2048) */}
+      {tab === 'brain' && (
+        <main className="lab-main-wrap">
+          <BrainPuzzlesArcade
+            ageTrack={child.ageTrack}
+            isSpace={isSpace}
+            soundEnabled={soundEnabled}
+            onAwardLearning={onAwardLearning}
+          />
+        </main>
+      )}
 
       {/* GAME 1: AI LÀ TRIỆU PHÚ NHÍ */}
       {tab === 'millionaire' && (
